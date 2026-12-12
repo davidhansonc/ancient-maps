@@ -28,8 +28,10 @@ jobs:
           cp -r ../app www
           npx cap init "Ancient Maps" org.david.ancientmaps --web-dir www
           npx cap add android
+          # app icon (android/make_icon.py): icon-only for older phones, foreground + background for adaptive icons
           mkdir -p assets && cp ../android/icon.png assets/icon-only.png
-          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#efe6d2'
+          cp ../android/icon-foreground.png assets/icon-foreground.png && cp ../android/icon-background.png assets/icon-background.png
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#efe2c4'
           python3 - <<'PY'
           import re
           p = "android/app/src/main/AndroidManifest.xml"
