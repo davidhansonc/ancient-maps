@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
     paths: ['app/**', 'android/**', '.github/workflows/android.yml']
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -44,7 +46,10 @@ jobs:
         run: |
           cd build-android/android && ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../ancient-maps-${{ github.run_number }}.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ancient-maps-apk-${{ github.run_number }}
-          path: build-android/ancient-maps-${{ github.run_number }}.apk
+      - name: Publish the APK (release "apk")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build-android/ancient-maps-${{ github.run_number }}.apk build-android/ancient-maps.apk
+          gh release view apk >/dev/null 2>&1 || gh release create apk --title "Android app" --notes "The latest build of the Android app. Download ancient-maps.apk on the phone and open it to install."
+          gh release upload apk build-android/ancient-maps.apk --clobber
