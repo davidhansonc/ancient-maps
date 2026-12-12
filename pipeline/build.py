@@ -422,7 +422,7 @@ def main():
     print(f"Bible places joined to Pleiades: {joined}; Bible-only places: {len(extra)}")
 
     rows, details = [], defaultdict(dict)
-    bidx, tidx = defaultdict(list), defaultdict(lambda: defaultdict(list))
+    bidx, tidx, obidx = defaultdict(list), defaultdict(lambda: defaultdict(list)), {}
     allp = list(places.values()) + extra
     for p in allp:
         if p["types"] and all(t in SKIP_TYPES or t == "unlocated" for t in p["types"]) and not p.get("bible") and p["id"] not in cites:
@@ -472,6 +472,7 @@ def main():
             if p["id"] not in tidx[c[0]][k]:
                 tidx[c[0]][k].append(p["id"])
         if b:
+            obidx[b["ob"]] = p["id"]
             for o in b["osis"]:
                 k = o.rsplit(".", 1)[0]
                 if p["id"] not in bidx[k]:
@@ -493,7 +494,7 @@ def main():
     (OUT / "d").mkdir(exist_ok=True)
     for s, dd in details.items():
         json.dump(dd, open(OUT / "d" / f"{s}.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    json.dump({"b": bidx, "t": tidx}, open(OUT / "refs.json", "w", encoding="utf-8"), separators=(",", ":"))
+    json.dump({"b": bidx, "t": tidx, "ob": obidx}, open(OUT / "refs.json", "w", encoding="utf-8"), separators=(",", ":"))
     layers = build_layers(src)
     json.dump({"layers": layers}, open(OUT / "layers.json", "w"), indent=1)
     print(f"Wrote {len(rows)} places, {len(layers)} layers")

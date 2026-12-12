@@ -315,6 +315,7 @@ function route(url){
   if(o.year){S.allTime=false; S.year=Math.max(-3000,Math.min(640,+o.year||0)); syncTime(); draw()}
   if(o.region){var g=REGIONS.filter(function(x){return x[0]===o.region})[0]; if(g) map.fitBounds(g[2])}
   if(o.ll){var c=o.ll.split(",").map(Number); if(c.length>=2&&!isNaN(c[0])) map.setView([c[0],c[1]],c[2]||8)}
+  if(o.place&&!BYID[o.place]&&/^ob:/.test(o.place)&&REFS.ob) o.place=REFS.ob[o.place.slice(3)]||o.place;   // a Bible place joined to Pleiades
   if(o.place&&BYID[o.place]) return openPlace(o.place,true);
   if(o.ref) return bibleSet(o.ref);
   if(o.w) return textSet(o.w,o.r);
