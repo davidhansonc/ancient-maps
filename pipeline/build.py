@@ -113,7 +113,7 @@ def build_pleiades(src):
         lang = r["language_tag"] or ""
         att = (r["attested_form"] or "").strip()
         rom = [x.strip() for x in (r["romanized_form_1"] or "").split(",") if x.strip()]
-        p["names"].append([lang, att, rom[0] if rom else "", rom[1:]])
+        p["names"].append([lang, att, rom[0] if rom else "", rom[1:], year(r["year_after_which"]), year(r["year_before_which"]), r["name_type"]])
         a, b = year(r["year_after_which"]), year(r["year_before_which"])
         if a is not None:
             p["y0"] = a if p["y0"] is None else min(p["y0"], a)
@@ -239,11 +239,49 @@ def near_match(b, places, cells):
                 if dd > 0.15:
                     continue
                 names = {fold(x) for x in p["t"].split("/")}
-                for l, att, rom, more in p["names"]:
+                for l, att, rom, more, *_ in p["names"]:
                     names |= {fold(x) for x in [att, rom] + more if x}
                 if want & names and (best is None or dd < best[0]):
                     best = (dd, pid)
     return best[1] if best else None
+
+
+def dated_names(p, label):
+    """For labels that follow the time bar: [[from, to] ranges of the label's own name, [[from, to, romanized, Greek, Latin], ...]
+    the dated ancient names]. 0 when the place has fewer than two different dated ancient names."""
+    lab, anc, seen, keys = [], [], set(), set()
+    lk = name_key(label)
+    for lang, att, rom, more, y0, y1, nt in p["names"]:
+        if y0 is None or y1 is None:
+            continue
+        ancient = (lang in ANCIENT or lang in ("", "heb", "cana")) and y0 <= 700
+        if ancient and any(name_key(x) == lk for x in [att, rom] + more if x):   # modern names' dates say nothing about antiquity
+            lab.append([y0, y1])
+        r = rom or att
+        # later Arabic names and fragmentary forms (al-Urdun, ar-Riḥā, Cortin[.]) are not what the time bar is for
+        if ancient and nt in ("geographic", "") and readable(r):
+            e = (y0, y1, r, att if lang == "grc" else "", (att or rom) if lang == "la" else "")
+            if e not in seen:
+                seen.add(e)
+                anc.append(list(e))
+                keys.add(name_key(r))
+    return [lab, anc] if len(keys) >= 2 else 0
+
+
+def readable(r):
+    """A name to show on the map: not a later Arabic name (al-Urdun, ar-Riḥā), not a consonant-only transliteration
+    (swnw, Y-r-d-n, ʿAzza), not a fragment (Cortin[.])."""
+    low = unicodedata.normalize("NFD", r).lower()
+    if re.match(r"(a[lrnsdtzš]|e[ls])-", low) or re.search(r"[\[\].?ꜣꜥʿʾ]|\b\w-\w-", r) or low.startswith("me\u0323 "):
+        return False
+    return bool(re.search(r"[aeiouyαεηιουω]", low))
+
+
+def name_key(s):
+    k = fold(s).replace(" ", "")
+    for a, b in (("j", "i"), ("v", "u"), ("k", "c"), ("y", "i"), ("ae", "e"), ("ph", "f"), ("ou", "u")):
+        k = k.replace(a, b)
+    return k[:5]
 
 
 def r4(x):
@@ -271,7 +309,7 @@ def pick_names(p):
     gr = la = he = ""
     keys = {fold(p["t"])}
     parts = {fold(x) for x in p["t"].split("/")}
-    for lang, att, rom, more in p["names"]:
+    for lang, att, rom, more, *_ in p["names"]:
         if lang == "grc" and att and (not gr or (fold(rom) in parts and not gr_m)):
             gr, gr_m = att, fold(rom) in parts
         if lang == "la" and (att or rom) and (not la or fold(att or rom) in parts and not la_m):
@@ -451,13 +489,14 @@ def main():
         y1 = p["y1"] if p["y1"] is not None else ""
         en = b["name"] if b else ""
         if not en:
-            ens = [rom or att for l, att, rom, _ in p["names"] if l == "en" and (rom or att)]
+            ens = [rom or att for l, att, rom, *_ in p["names"] if l == "en" and (rom or att)]
             en = ens[0] if ens else p["t"].split("/")[0].strip()
         en = re.sub(r"\s+\d+$", "", en)
-        rows.append([p["id"], en, r4(p["lat"]), r4(p["lon"]), g, importance(p), y0, y1, flags, gr, la, he, "|".join(sorted(keys))[:400]])
+        dn = dated_names(p, en) if p["names"] and len(p["names"][0]) > 4 else 0
+        rows.append([p["id"], en, r4(p["lat"]), r4(p["lon"]), g, importance(p), y0, y1, flags, gr, la, he, "|".join(sorted(keys))[:400], dn])
         shard = shard_of(p["id"])
         det = {"t": p["t"], "d": p["desc"][:1200], "ty": p["types"], "pr": p["prec"],
-               "n": [[l, att, rom] for l, att, rom, _ in p["names"] if (att or rom)][:40]}
+               "n": [[l, att, rom] for l, att, rom, *_ in p["names"] if (att or rom)][:40]}
         if p["cites"]:
             seen, cl = set(), []
             for c in p["cites"]:
@@ -486,7 +525,7 @@ def main():
     rows.sort(key=lambda r: -r[5])
     meta = {
         "groups": [[k, t] for k, t, _ in GROUPS],
-        "cols": ["id", "title", "lat", "lon", "group", "rank", "from", "to", "flags", "greek", "latin", "hebrew", "keys"],
+        "cols": ["id", "title", "lat", "lon", "group", "rank", "from", "to", "flags", "greek", "latin", "hebrew", "keys", "dated names"],
         "src": "Pleiades (CC BY 3.0), pleiades.stoa.org; OpenBible.info Bible Geocoding (CC BY 4.0)",
         "p": rows,
     }

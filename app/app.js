@@ -80,9 +80,23 @@ function visible(r){
   return true;
 }
 function label(r){
+  var t=timeName(r); if(t) return t;
   if(S.labelLang==="grc"&&r[9]) return r[9];
   if(S.labelLang==="la"&&r[10]) return r[10];
   return r[1];
+}
+// With the time bar on: when the label's own name isn't attested in the year but another ancient name is (Pleiades'
+// dated names), show that one, the newest such name. r[13] = [ranges of the label's name, [[from,to,romanized,Greek,Latin]...]].
+function nkey(s){var k=fold(s).replace(/ /g,""); [["j","i"],["v","u"],["k","c"],["y","i"],["ae","e"],["ph","f"],["ou","u"]].forEach(function(x){k=k.split(x[0]).join(x[1])}); return k.slice(0,5)}
+function timeName(r){
+  var dn=r[13]; if(S.allTime||!dn) return "";
+  var Y=S.year, col=S.labelLang==="grc"?3:S.labelLang==="la"?4:2, cur=col===3?r[9]:col===4?r[10]:r[1];
+  var own=col===2?dn[0]:dn[1].filter(function(n){return n[col]&&nkey(n[col])===nkey(cur)}).map(function(n){return [n[0],n[1]]});
+  if(!own.length||own.some(function(x){return x[0]<=Y&&Y<=x[1]})) return "";
+  var best=null;
+  var ck=nkey(cur).slice(0,3);                      // a spelling of the same name (Sardis, Sardeis) is not a new name
+  dn[1].forEach(function(n){if(n[0]<=Y&&Y<=n[1]&&(n[col]||n[2])&&nkey(n[col]||n[2]).slice(0,3)!==ck&&(!best||n[0]>best[0])) best=n});
+  return best?(best[col]||best[2]):"";
 }
 function draw(){
   if(!P) return;
@@ -169,7 +183,8 @@ function openPlace(id,fly){
     var z=Math.max(map.getZoom(),r[4]===1?6:9), w=sheetW();
     map.setView(w?map.unproject(map.project([r[2],r[3]],z).add([w/2,0]),z):[r[2],r[3]],z);
   }
-  $("sTitle").textContent=r[1];
+  var tn=timeName(r);
+  $("sTitle").textContent=tn?tn+" ("+r[1]+")":r[1];
   $("sBody").innerHTML='<p class="muted">Loading…</p>';
   $("sheet").hidden=false;
   setHash("place="+encodeURIComponent(id));
