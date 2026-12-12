@@ -2,7 +2,7 @@
    Places: Pleiades (CC BY 3.0) and OpenBible.info (CC BY 4.0). Lines and empires: AWMC (ODbL).
    Links out to the reading apps:
      Greek Bible   greekbible://open?ref=John.4.5               (English verse numbering, OSIS)
-     ANE Reader    anereader://open?w=bible.GEN&b=12&r=6         (Hebrew numbering)
+     ANE Reader    anereader://goto?q=GEN%2012%3A6               (Hebrew numbering; New Testament as OSIS, e.g. Matt 5:3)
      Greek Reader  greekreader://cite?w=tlg0099.tlg001&r=17.3.8
    Links in (the same parameters work after # in a browser, or in ancientmaps://open?...):
      place=<Pleiades id | ob:OpenBible id>   q=<name>   ref=<OSIS chapter or verse, e.g. Acts.17 or Acts.17.22>
@@ -173,7 +173,10 @@ document.addEventListener("click",function(e){
 var bibleApp=localStorage.getItem("am-bible-app")||"greekbible";
 function verseUrl(o,heb){
   var p=o.split(".");
-  if(bibleApp==="anereader"&&heb) {var m=/^(\w+) (\d+):(\d+)$/.exec(heb); if(m) return ["anereader://open?w=bible."+m[1]+"&b="+m[2]+"&r="+m[3],"ANE Reader"]}
+  if(bibleApp==="anereader"){                             // ANE Reader's Go to lists every version and manuscript of the verse
+    var q=heb||(p.length===3&&p[0]+" "+p[1]+":"+p[2]);     // Old Testament in Hebrew numbering; New Testament as is
+    if(q) return ["anereader://goto?q="+encodeURIComponent(q),"ANE Reader"];
+  }
   return ["greekbible://open?ref="+encodeURIComponent(o),"Greek Bible"];
 }
 function openPlace(id,fly){
@@ -206,7 +209,7 @@ function openPlace(id,fly){
       var B=d.b, hebL=B.heb||[];
       h+='<h3>In the Bible'+(B.g?' · <span lang="grc">'+esc(B.g)+'</span>':'')+'</h3>';
       h+='<div class="apps"><button type="button" data-ba="greekbible" class="'+(bibleApp==="greekbible"?"on":"")+'">Open in Greek Bible</button>'+
-        '<button type="button" data-ba="anereader" class="'+(bibleApp==="anereader"?"on":"")+'">Old Testament in ANE Reader</button></div>';
+        '<button type="button" data-ba="anereader" class="'+(bibleApp==="anereader"?"on":"")+'">Open in ANE Reader</button></div>';
       h+='<div class="refs">'+B.osis.map(function(o,i){
         var p=o.split("."), u=verseUrl(o,hebL[i]);
         return '<a href="#" data-app="'+u[1]+'" data-u="'+esc(u[0])+'">'+esc(shortBook(p[0])+" "+p[1]+":"+p[2])+'</a>'}).join("")+'</div>';

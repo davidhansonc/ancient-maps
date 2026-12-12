@@ -22,7 +22,7 @@ The place sheet opens verses and passages in the other apps:
 | App | Link | Numbering |
 | --- | --- | --- |
 | Greek Bible | `greekbible://open?ref=John.4.5` | English (OSIS) |
-| ANE Reader | `anereader://open?w=bible.GEN&b=12&r=6` | Hebrew |
+| ANE Reader | `anereader://goto?q=GEN 12:6` (opens its Go to list: every version and manuscript of the verse) | Hebrew (New Testament: English) |
 | Greek Reader | `greekreader://cite?w=tlg0099.tlg001&r=17.3.8` | the text's own |
 
 The other apps open the map with `ancientmaps://open?...` (in a browser, the same after `#`):
