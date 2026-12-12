@@ -1,0 +1,418 @@
+/* Ancient Maps: places of the ancient Near East and the Greek and Roman world, from open data.
+   Places: Pleiades (CC BY 3.0) and OpenBible.info (CC BY 4.0). Lines and empires: AWMC (ODbL).
+   Links out to the reading apps:
+     Greek Bible   greekbible://open?ref=John.4.5               (English verse numbering, OSIS)
+     ANE Reader    anereader://open?w=bible.GEN&b=12&r=6         (Hebrew numbering)
+     Greek Reader  greekreader://cite?w=tlg0099.tlg001&r=17.3.8
+   Links in (the same parameters work after # in a browser, or in ancientmaps://open?...):
+     place=<Pleiades id | ob:OpenBible id>   q=<name>   ref=<OSIS chapter or verse, e.g. Acts.17 or Acts.17.22>
+     w=<work, e.g. tlg0099.tlg001>&r=<passage, e.g. 17.3>   ll=<lat>,<lon>[,<zoom>]   year=<-586 | 30>   region=<key> */
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+var S=load();                                   // settings, kept between visits
+function load(){try{return Object.assign(defaults(),JSON.parse(localStorage.getItem("am-settings")||"{}"))}catch(e){return defaults()}}
+function defaults(){return {base:"ancient",areas:[],lines:["roads"],groups:[0,1,2,3,4,5,6],onlyBible:false,onlyTexts:false,labelLang:"en",density:500,
+  allTime:true,year:30,matchYear:false,view:null}}
+function save(){try{localStorage.setItem("am-settings",JSON.stringify(S))}catch(e){}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(t,ms){var el=$("toast"); el.textContent=t; el.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(function(){el.hidden=true},ms||2600)}
+function fold(s){return String(s||"").normalize("NFD").replace(/[̀-֑ͯ-ׇ]/g,"").toLowerCase().replace(/ς/g,"σ").replace(/[^\p{L}\p{N} ]+/gu," ").replace(/\s+/g," ").trim()}
+function yr(y){y=+y; return y<0?(-y)+" BC":"AD "+y}
+
+var BASES={
+  ancient:{t:"Ancient world (AWMC)",u:"https://cawm.lib.uiowa.edu/tiles/{z}/{x}/{y}.png",o:{maxNativeZoom:10,maxZoom:14,attribution:'Tiles <a href="https://awmc.unc.edu/">Ancient World Mapping Center</a> / <a href="https://cawm.lib.uiowa.edu">CAWM</a> (CC BY 4.0)'}},
+  imperium:{t:"Roman Empire (DARE)",u:"https://dh.gu.se/tiles/imperium/{z}/{x}/{y}.png",o:{maxNativeZoom:11,maxZoom:14,attribution:'Tiles <a href="https://imperium.ahlfeldt.se/">Digital Atlas of the Roman Empire</a>, Johan Åhlfeldt (CC BY 4.0)'}},
+  terrain:{t:"Terrain (OpenTopoMap)",u:"https://tile.opentopomap.org/{z}/{x}/{y}.png",o:{maxNativeZoom:16,maxZoom:16,attribution:'<a href="https://opentopomap.org">OpenTopoMap</a> (CC BY-SA), © OpenStreetMap contributors'}},
+  none:{t:"Plain (works offline)",u:null}
+};
+var REGIONS=[
+  ["all","Whole map",[[22,-10],[50,60]]],["ane","Near East",[[24,30],[40,58]]],["mesopotamia","Mesopotamia",[[29,38],[38,49]]],
+  ["egypt","Egypt",[[22,25],[32,35]]],["holyland","Holy Land",[[29.5,33.8],[33.5,36.9]]],["asia","Asia Minor",[[35.5,25.5],[42.5,45]]],
+  ["greece","Greece",[[34.8,19.3],[41.8,28.5]]],["italy","Italy",[[36.5,6.5],[47,18.8]]],["rome","Rome",[[41.75,12.3],[42.05,12.7]]],
+  ["gaul","Gaul",[[42.3,-5],[51.5,8.5]]],["spain","Hispania",[[35.8,-9.8],[43.9,3.5]]],["britain","Britain",[[49.8,-6],[56,2]]],
+  ["africa","Africa",[[29,-1],[37.6,25]]],["pauline","Paul's journeys",[[30.5,12],[42,37]]]
+];
+var GCOL=["#8a3b12","#5b4a8a","#2c6e9b","#6b7a2d","#b0602a","#7a2a2a","#6f675c"];
+var PERIODS=[["Bronze Age",-1800],["Exodus–Judges",-1200],["Kingdom of Israel",-950],["Assyria",-700],["Babylon & exile",-586],
+  ["Persia",-450],["Classical Greece",-430],["Alexander",-323],["Maccabees",-160],["Late Republic",-50],["Jesus & the apostles",30],
+  ["Trajan",117],["Severans",200],["Constantine",330],["Justinian",540]];
+
+var map=L.map("map",{zoomControl:false,worldCopyJump:false,minZoom:3,maxZoom:14,preferCanvas:true,attributionControl:true});
+L.control.zoom({position:"topright"}).addTo(map);
+L.control.scale({imperial:false,position:"bottomleft"}).addTo(map);
+map.attributionControl.setPrefix(false);
+var base0=map.createPane("ambase"); base0.style.zIndex=150;
+var areaPane=map.createPane("amareas"); areaPane.style.zIndex=350;
+var linePane=map.createPane("amlines"); linePane.style.zIndex=360;
+var canvas=L.canvas({padding:.3,tolerance:6});
+if(S.view) map.setView([S.view[0],S.view[1]],S.view[2]); else map.fitBounds(REGIONS[0][2]);
+
+var P=null, COLS=null, BYID={}, REFS=null, DET={}, LAYERS=[], AREAS={}, LINES={}, tiles=null;
+
+// ---- offline base (Natural Earth, public domain): land, lakes and rivers drawn under the tiles ----
+fetch("data/basemap.json").then(function(r){return r.json()}).then(function(B){
+  function fc(a){return {type:"FeatureCollection",features:(a||[]).map(function(g){return {type:"Feature",geometry:g}})}}
+  var cs=getComputedStyle(document.documentElement);
+  L.geoJSON(fc(B.land),{pane:"ambase",interactive:false,style:{stroke:false,fillColor:cs.getPropertyValue("--land").trim()||"#ece3cc",fillOpacity:1}}).addTo(map);
+  L.geoJSON(fc(B.lake),{pane:"ambase",interactive:false,style:{stroke:false,fillColor:cs.getPropertyValue("--sea").trim()||"#c9d8dc",fillOpacity:1}}).addTo(map);
+  L.geoJSON(fc(B.river),{pane:"ambase",interactive:false,style:{color:"#8fb0bb",weight:1}}).addTo(map);
+}).catch(function(){});
+
+function setBase(k){
+  if(!BASES[k]) k="none";
+  S.base=k; save();
+  if(tiles){map.removeLayer(tiles); tiles=null}
+  if(BASES[k].u){tiles=L.tileLayer(BASES[k].u,BASES[k].o).addTo(map); tiles.on("tileerror",function(){if(!setBase.warned){setBase.warned=1; toast("Map tiles need the internet. The plain map still works.")}})}
+  [].forEach.call(document.querySelectorAll("#bases input"),function(i){i.checked=i.value===k});
+}
+
+// ---- places ----
+var dots=L.layerGroup().addTo(map), labels=L.layerGroup().addTo(map), hilite=L.layerGroup().addTo(map);
+var focus=null;                                       // ids to show whatever the filters (a passage's places)
+function visible(r){
+  if(focus) return focus[r[0]];
+  if(S.groups.indexOf(r[4])<0) return false;
+  if(S.onlyBible&&!(r[8]&1)) return false;
+  if(S.onlyTexts&&!(r[8]&2)) return false;
+  if(!S.allTime){var a=r[6],b=r[7]; if(a!==""&&a>S.year) return false; if(b!==""&&b<S.year) return false}
+  return true;
+}
+function label(r){
+  if(S.labelLang==="grc"&&r[9]) return r[9];
+  if(S.labelLang==="la"&&r[10]) return r[10];
+  return r[1];
+}
+function draw(){
+  if(!P) return;
+  dots.clearLayers(); labels.clearLayers();
+  var b=map.getBounds().pad(.05), z=map.getZoom(), n=focus?100000:Math.round(S.density*(z>=9?2:1)), out=[];
+  for(var i=0;i<P.length&&out.length<n;i++){var r=P[i]; if(r[2]<b.getSouth()||r[2]>b.getNorth()||r[3]<b.getWest()||r[3]>b.getEast()) continue; if(visible(r)) out.push(r)}
+  var nl=z<=4?18:z<=5?35:z<=7?60:110, boxes=[], tp=map.getSize();
+  out.forEach(function(r,k){
+    var big=k<12&&z<=6, reg=r[4]===1;
+    var m=L.circleMarker([r[2],r[3]],{renderer:canvas,radius:reg?3:big?5.5:k<nl?4.2:3,color:"#fff",weight:1,fillColor:GCOL[r[4]],fillOpacity:reg?.55:.95});
+    m.on("click",function(){openPlace(r[0])});
+    m.bindTooltip(esc(label(r)),{direction:"top",offset:[0,-4]});
+    dots.addLayer(m);
+    if(k<nl){
+      var t=label(r), pt=map.latLngToContainerPoint([r[2],r[3]]), w=t.length*(big?8.5:7)+6, h=16;
+      var bx=[pt.x-w/2,pt.y-h-6,pt.x+w/2,pt.y-4];
+      if(boxes.some(function(o){return !(bx[2]<o[0]||bx[0]>o[2]||bx[3]<o[1]||bx[1]>o[3])})) return;
+      boxes.push(bx);
+      labels.addLayer(L.marker([r[2],r[3]],{interactive:false,icon:L.divIcon({className:"plabel"+(big?" big":"")+(reg?" reg":""),
+        html:esc(t),iconSize:[w,h],iconAnchor:[w/2,h+5]})}));
+    }
+  });
+}
+map.on("moveend",function(){var c=map.getCenter(); S.view=[+c.lat.toFixed(4),+c.lng.toFixed(4),map.getZoom()]; save(); draw()});
+
+// ---- the place sheet ----
+var WORKS={"tlg0099.tlg001":"Strabo, Geography","tlg0525.tlg001":"Pausanias, Description of Greece","tlg0016.tlg001":"Herodotus, Histories",
+  "tlg0003.tlg001":"Thucydides, History","tlg0081.tlg001":"Dionysius of Halicarnassus, Roman Antiquities","tlg0543.tlg001":"Polybius, Histories",
+  "tlg0074.tlg001":"Arrian, Anabasis","tlg0074.tlg002":"Arrian, Indica","tlg0060.tlg001":"Diodorus Siculus, Library","tlg0012.tlg001":"Homer, Iliad",
+  "tlg0012.tlg002":"Homer, Odyssey","tlg0548.tlg001":"Apollodorus, Library","tlg0526.tlg001":"Josephus, Jewish Antiquities","tlg0526.tlg004":"Josephus, Jewish War",
+  "tlg0032.tlg001":"Xenophon, Hellenica","tlg0032.tlg006":"Xenophon, Anabasis","tlg0385.tlg001":"Cassius Dio, Roman History","tlg0551.tlg017":"Appian, Civil Wars",
+  "stoa0023.stoa001":"Ammianus Marcellinus","phi0690.phi003":"Vergil, Aeneid","tlg0020.tlg001":"Hesiod, Theogony","tlg0014.tlg001":"Demosthenes",
+  "tlg1389.tlg001":"Harpocration, Lexicon","tlg0363.tlg007":"Ptolemy, Geography","tlg0004.tlg001":"Diogenes Laertius, Lives"};
+function workName(w,lbl){
+  if(WORKS[w]) return WORKS[w];
+  if(/^tlg0007\./.test(w)) return "Plutarch, "+(lbl&&lbl!=="Plut."?lbl:"Lives");
+  return lbl||w;
+}
+var BOOKS={Gen:"Genesis",Exod:"Exodus",Lev:"Leviticus",Num:"Numbers",Deut:"Deuteronomy",Josh:"Joshua",Judg:"Judges",Ruth:"Ruth","1Sam":"1 Samuel","2Sam":"2 Samuel",
+  "1Kgs":"1 Kings","2Kgs":"2 Kings","1Chr":"1 Chronicles","2Chr":"2 Chronicles",Ezra:"Ezra",Neh:"Nehemiah",Esth:"Esther",Job:"Job",Ps:"Psalms",Prov:"Proverbs",
+  Eccl:"Ecclesiastes",Song:"Song of Songs",Isa:"Isaiah",Jer:"Jeremiah",Lam:"Lamentations",Ezek:"Ezekiel",Dan:"Daniel",Hos:"Hosea",Joel:"Joel",Amos:"Amos",
+  Obad:"Obadiah",Jonah:"Jonah",Mic:"Micah",Nah:"Nahum",Hab:"Habakkuk",Zeph:"Zephaniah",Hag:"Haggai",Zech:"Zechariah",Mal:"Malachi",Matt:"Matthew",Mark:"Mark",
+  Luke:"Luke",John:"John",Acts:"Acts",Rom:"Romans","1Cor":"1 Corinthians","2Cor":"2 Corinthians",Gal:"Galatians",Eph:"Ephesians",Phil:"Philippians",Col:"Colossians",
+  "1Thess":"1 Thessalonians","2Thess":"2 Thessalonians","1Tim":"1 Timothy","2Tim":"2 Timothy",Titus:"Titus",Phlm:"Philemon",Heb:"Hebrews",Jas:"James","1Pet":"1 Peter",
+  "2Pet":"2 Peter","1John":"1 John","2John":"2 John","3John":"3 John",Jude:"Jude",Rev:"Revelation"};
+var OTB="Gen Exod Lev Num Deut Josh Judg Ruth 1Sam 2Sam 1Kgs 2Kgs 1Chr 2Chr Ezra Neh Esth Job Ps Prov Eccl Song Isa Jer Lam Ezek Dan Hos Joel Amos Obad Jonah Mic Nah Hab Zeph Hag Zech Mal".split(" ");
+var SHORT={Gen:"Gen",Exod:"Exod",Lev:"Lev",Num:"Num",Deut:"Deut",Josh:"Josh",Judg:"Judg","1Sam":"1 Sam","2Sam":"2 Sam","1Kgs":"1 Kgs","2Kgs":"2 Kgs",
+  "1Chr":"1 Chr","2Chr":"2 Chr",Esth:"Esth",Ps:"Ps",Prov:"Prov",Eccl:"Eccl",Song:"Song",Isa:"Isa",Jer:"Jer",Lam:"Lam",Ezek:"Ezek",Obad:"Obad",
+  Zeph:"Zeph",Zech:"Zech",Matt:"Matt","1Cor":"1 Cor","2Cor":"2 Cor",Eph:"Eph",Phil:"Phil","1Thess":"1 Thess","2Thess":"2 Thess","1Tim":"1 Tim",
+  "2Tim":"2 Tim",Phlm:"Phlm","1Pet":"1 Pet","2Pet":"2 Pet","1John":"1 John","2John":"2 John","3John":"3 John",Rev:"Rev"};
+function shortBook(b){return SHORT[b]||BOOKS[b]||b}
+var LANGN={grc:"Greek",la:"Latin",hbo:"Hebrew",he:"Hebrew",akk:"Akkadian",sux:"Sumerian",egy:"Egyptian",arc:"Aramaic",syc:"Syriac",phn:"Phoenician",
+  hit:"Hittite",peo:"Old Persian",cop:"Coptic",xpu:"Punic",uga:"Ugaritic",elx:"Elamite",en:"English",ar:"Arabic",arb:"Arabic",tr:"Turkish",fa:"Persian",
+  el:"Modern Greek",it:"Italian",fr:"French",es:"Spanish",de:"German",hy:"Armenian",ota:"Ottoman Turkish","":"Romanized"};
+
+function shard(id){var h=0; for(var i=0;i<id.length;i++) h=(Math.imul(h,31)+id.charCodeAt(i))>>>0; return h%64}
+function details(id){
+  var s=shard(id);
+  if(!DET[s]) DET[s]=fetch("data/d/"+s+".json").then(function(r){return r.json()});
+  return DET[s].then(function(d){return d[id]||{}});
+}
+
+function openApp(url,name){
+  if(!NATIVE){toast(name+" opens from the Android app. Here, use the web link.",3500); return}
+  try{location.href=url}catch(e){}
+  setTimeout(function(){if(document.visibilityState==="visible") toast("If nothing opened, "+name+" isn't installed or is too old.",3500)},1500);
+}
+document.addEventListener("click",function(e){
+  var a=e.target.closest&&e.target.closest("[data-app]"); if(!a) return;
+  e.preventDefault(); openApp(a.dataset.u,a.dataset.app);
+});
+
+var bibleApp=localStorage.getItem("am-bible-app")||"greekbible";
+function verseUrl(o,heb){
+  var p=o.split(".");
+  if(bibleApp==="anereader"&&heb) {var m=/^(\w+) (\d+):(\d+)$/.exec(heb); if(m) return ["anereader://open?w=bible."+m[1]+"&b="+m[2]+"&r="+m[3],"ANE Reader"]}
+  return ["greekbible://open?ref="+encodeURIComponent(o),"Greek Bible"];
+}
+function openPlace(id,fly){
+  var r=BYID[id]; if(!r) return;
+  hilite.clearLayers();
+  L.circleMarker([r[2],r[3]],{radius:11,color:"#8a3b12",weight:2.5,fill:false,interactive:false}).addTo(hilite);
+  if(fly){
+    var z=Math.max(map.getZoom(),r[4]===1?6:9), w=sheetW();
+    map.setView(w?map.unproject(map.project([r[2],r[3]],z).add([w/2,0]),z):[r[2],r[3]],z);
+  }
+  $("sTitle").textContent=r[1];
+  $("sBody").innerHTML='<p class="muted">Loading…</p>';
+  $("sheet").hidden=false;
+  setHash("place="+encodeURIComponent(id));
+  details(id).then(function(d){
+    var h="", nm=[];
+    if(r[9]) nm.push('<span lang="grc">'+esc(r[9])+'</span>');
+    if(r[10]) nm.push('<span lang="la"><i>'+esc(r[10])+'</i></span>');
+    if(r[11]) nm.push('<span lang="he" dir="rtl">'+esc(r[11])+'</span>');
+    if(nm.length) h+='<div class="names">'+nm.join("")+'</div>';
+    var meta=[];
+    if(d.t&&d.t!==r[1]) meta.push(esc(d.t));
+    if(d.ty&&d.ty.length) meta.push(esc(d.ty.filter(function(t){return t!=="unknown"&&t!=="unlocated"}).map(function(t){return t.replace(/-2$/,"").replace(/-/g," ")}).join(", ")));
+    if(r[6]!==""||r[7]!=="") meta.push("attested "+(r[6]!==""?yr(r[6]):"?")+" – "+(r[7]!==""?(r[7]>640?"later":yr(r[7])):"?"));
+    if(d.pr==="rough") meta.push("location approximate");
+    if(meta.length) h+='<p class="muted">'+meta.join(" · ")+'</p>';
+    if(d.d) h+="<p>"+esc(d.d)+"</p>";
+    if(d.b&&d.b.osis&&d.b.osis.length){
+      var B=d.b, hebL=B.heb||[];
+      h+='<h3>In the Bible'+(B.g?' · <span lang="grc">'+esc(B.g)+'</span>':'')+'</h3>';
+      h+='<div class="apps"><button type="button" data-ba="greekbible" class="'+(bibleApp==="greekbible"?"on":"")+'">Open in Greek Bible</button>'+
+        '<button type="button" data-ba="anereader" class="'+(bibleApp==="anereader"?"on":"")+'">Old Testament in ANE Reader</button></div>';
+      h+='<div class="refs">'+B.osis.map(function(o,i){
+        var p=o.split("."), u=verseUrl(o,hebL[i]);
+        return '<a href="#" data-app="'+u[1]+'" data-u="'+esc(u[0])+'">'+esc(shortBook(p[0])+" "+p[1]+":"+p[2])+'</a>'}).join("")+'</div>';
+      h+='<p class="small">Verses from <a href="https://www.openbible.info/geo/ancient/'+esc(B.ob)+'" target="_blank" rel="noopener">OpenBible.info</a> (English numbering; the apps convert it).</p>';
+    }
+    if(d.c&&d.c.length){
+      var byW={};
+      d.c.forEach(function(c){(byW[c[0]]=byW[c[0]]||{l:c[2],r:[]}).r.push(c[1])});
+      h+='<h3>In ancient texts</h3>';
+      Object.keys(byW).forEach(function(w){
+        var g=/^tlg/.test(w), o=byW[w];
+        o.r.sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true})});
+        h+='<div><b>'+esc(workName(w,o.l))+'</b><div class="refs">'+o.r.map(function(x){
+          var web="https://scaife.perseus.org/reader/urn:cts:"+(g?"greekLit":"latinLit")+":"+w+":"+x+"/";
+          return g?'<a href="#" data-app="Greek Reader" data-u="'+esc("greekreader://cite?w="+w+"&r="+encodeURIComponent(x)+"&l="+encodeURIComponent(workName(w,o.l)+" "+x))+'" title="Open in Greek Reader">'+esc(x)+'</a>'
+                  :'<a href="'+esc(web)+'" target="_blank" rel="noopener">'+esc(x)+'</a>';
+        }).join("")+'</div></div>';
+      });
+      h+='<p class="small">Greek passages open in Greek Reader; Latin ones on Perseus (web). Citations from Pleiades.</p>';
+    }
+    if(d.n&&d.n.length){
+      var by={};
+      d.n.forEach(function(n){var l=LANGN[n[0]]||n[0]; (by[l]=by[l]||[]).push(n[1]&&n[2]&&n[1]!==n[2]?n[1]+" ("+n[2]+")":(n[1]||n[2]))});
+      h+='<details><summary>All names ('+d.n.length+')</summary><div class="altn">'+Object.keys(by).map(function(l){
+        return '<div><i>'+esc(l)+'</i> '+by[l].map(esc).join(", ")+'</div>'}).join("")+'</div></details>';
+    }
+    if(d.alt&&d.alt.length) h+='<p class="small">Other proposed sites: '+d.alt.map(function(a){return esc(a[2])}).join(", ")+'</p>';
+    if(d.k&&d.k.length){
+      var ks=d.k.map(function(k){var o=BYID[k[1]]; return o?'<button type="button" class="chip" data-go="'+esc(k[1])+'">'+esc(o[1])+'</button>':""}).filter(Boolean);
+      if(ks.length) h+='<h3>Connected places</h3><div class="refs">'+ks.join("")+'</div>';
+    }
+    var near=nearby(r,8);
+    if(near.length) h+='<h3>Nearby</h3><div class="refs">'+near.map(function(o){return '<button type="button" class="chip" data-go="'+esc(o[0])+'">'+esc(o[1])+'</button>'}).join("")+'</div>';
+    var src=/^ob:/.test(id)?'<a href="https://www.openbible.info/geo/ancient/'+esc(id.slice(3))+'" target="_blank" rel="noopener">OpenBible.info</a>'
+      :'<a href="https://pleiades.stoa.org/places/'+esc(id)+'" target="_blank" rel="noopener">Pleiades '+esc(id)+'</a>';
+    h+='<p class="small">'+src+' · '+r[2].toFixed(3)+', '+r[3].toFixed(3)+'</p>';
+    $("sBody").innerHTML=h;
+  });
+}
+$("sBody").addEventListener("click",function(e){
+  var g=e.target.closest("[data-go]"); if(g){openPlace(g.dataset.go,true); return}
+  var b=e.target.closest("[data-ba]"); if(b){bibleApp=b.dataset.ba; localStorage.setItem("am-bible-app",bibleApp); var cur=/place=([^&]+)/.exec(location.hash); if(cur) openPlace(decodeURIComponent(cur[1]))}
+});
+function nearby(r,n){
+  var out=[], c=Math.cos(r[2]*Math.PI/180);
+  for(var i=0;i<P.length&&out.length<400;i++){var o=P[i]; if(o===r||o[4]===1) continue; var d=Math.hypot(o[2]-r[2],(o[3]-r[3])*c); if(d<.35) out.push([d,o])}
+  return out.slice(0,60).sort(function(a,b){return a[0]-b[0]}).slice(0,n).map(function(x){return x[1]});
+}
+
+// ---- search ----
+function search(q){
+  var f=fold(q); if(!f) return [];
+  var a=[],b=[],c=[];
+  for(var i=0;i<P.length;i++){
+    var r=P[i], t=fold(r[1]);
+    if(t===f||fold(r[9])===f||fold(r[10])===f) a.push(r);
+    else if(t.indexOf(f)===0||fold(r[9]).indexOf(f)===0||fold(r[10]).indexOf(f)===0) b.push(r);
+    else if(("|"+r[12]).indexOf("|"+f)>=0) c.push(r);
+    else if(f.length>3&&r[12].indexOf(f)>=0) c.push(r);
+    if(a.length+b.length>60) break;
+  }
+  return a.concat(b,c).slice(0,40);
+}
+var GN=["city","region","water","land","sacred","fort","site"];
+function showHits(list){
+  var el=$("hits");
+  if(!list){el.hidden=true; return}
+  el.innerHTML=list.length?list.map(function(r){
+    return '<button type="button" data-id="'+esc(r[0])+'"><span class="sw" style="background:'+GCOL[r[4]]+'"></span> '+esc(r[1])+
+      (r[9]?' <span lang="grc">'+esc(r[9])+'</span>':'')+' <small>'+esc((r[10]&&r[10]!==r[1]?r[10]+" · ":"")+GN[r[4]]+((r[8]&1)?" · Bible":""))+'</small></button>'}).join("")
+    :'<button type="button" disabled>No place by that name</button>';
+  el.hidden=false;
+}
+$("q").addEventListener("input",function(){var v=this.value; clearTimeout(this.t); this.t=setTimeout(function(){showHits(v.trim()?search(v):null)},120)});
+$("q").addEventListener("keydown",function(e){if(e.key==="Enter"){var f=$("hits").querySelector("button[data-id]"); if(f) f.click()} if(e.key==="Escape"){this.value=""; showHits(null)}});
+$("hits").addEventListener("click",function(e){var b=e.target.closest("button[data-id]"); if(!b) return; showHits(null); $("q").blur(); clearFocus(); openPlace(b.dataset.id,true)});
+
+// ---- a passage's places (from another app: ref=Acts.17 or w=tlg0099.tlg001&r=17.3) ----
+function sheetW(){return window.innerWidth>640?Math.min(440,window.innerWidth):0}
+function fitPad(o){var w=sheetW(); return Object.assign(o||{},w?{paddingBottomRight:[w,0],paddingTopLeft:[10,90]}:{paddingBottomRight:[0,window.innerHeight*.55],paddingTopLeft:[10,90]})}
+function clearFocus(){if(focus){focus=null; draw()}}
+function showSet(ids,title){
+  ids=ids.filter(function(i){return BYID[i]});
+  if(!ids.length){toast("No mapped places for "+title); return false}
+  focus={}; ids.forEach(function(i){focus[i]=1});
+  var bb=L.latLngBounds(ids.map(function(i){return [BYID[i][2],BYID[i][3]]}));
+  map.fitBounds(bb.pad(.2),fitPad({maxZoom:9}));
+  draw();
+  $("sTitle").textContent=title;
+  $("sBody").innerHTML='<p class="muted">'+ids.length+' place'+(ids.length>1?'s':'')+'. Only these are on the map.</p><div class="refs">'+
+    ids.map(function(i){return '<button type="button" class="chip" data-go="'+esc(i)+'">'+esc(BYID[i][1])+'</button>'}).join("")+
+    '</div><div class="apps"><button type="button" id="showAll">Show all places again</button></div>';
+  $("sheet").hidden=false;
+  $("showAll").onclick=function(){clearFocus(); $("sheet").hidden=true; setHash("")};
+  return true;
+}
+function bibleSet(ref){
+  var p=ref.replace(/[ :]/g,".").split("."), ch=p[0]+"."+p[1], ids=(REFS.b[ch]||[]).slice();
+  var title=(BOOKS[p[0]]||p[0])+" "+p[1]+(p[2]?":"+p[2]:"");
+  if(p[2]){                                                // a verse: its places first, then the chapter's
+    return Promise.all(ids.map(function(i){return details(i).then(function(d){return [i,d]})})).then(function(L2){
+      var v=L2.filter(function(x){return x[1].b&&x[1].b.osis.indexOf(ref)>=0}).map(function(x){return x[0]});
+      return showSet(v.length?v:ids,v.length?title:(BOOKS[p[0]]||p[0])+" "+p[1]);
+    });
+  }
+  return showSet(ids,title);
+}
+function textSet(w,r){
+  var T=REFS.t[w]; if(!T){toast("No places mapped for this work yet"); return}
+  var p=String(r||"").split("."), ids=[];
+  while(p.length&&!ids.length){var k=p.join("."); ids=(T[k]||[]).slice(); if(!ids.length){Object.keys(T).forEach(function(x){if(x===k||x.indexOf(k+".")===0) ids=ids.concat(T[x])})} p.pop()}
+  if(!r) Object.keys(T).forEach(function(x){ids=ids.concat(T[x])});
+  ids=ids.filter(function(x,i){return ids.indexOf(x)===i});
+  showSet(ids,workName(w)+(r?" "+r:""));
+}
+
+// ---- links in ----
+function setHash(h){try{history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}catch(e){}}
+function params(s){var o={}; String(s||"").replace(/^[^?#]*[?#]/,"").split("&").forEach(function(kv){if(!kv) return; var i=kv.indexOf("="); o[decodeURIComponent(i<0?kv:kv.slice(0,i))]=i<0?"":decodeURIComponent(kv.slice(i+1).replace(/\+/g," "))}); return o}
+function route(url){
+  var o=params(url); if(!P) return;
+  if(o.year){S.allTime=false; S.year=Math.max(-3000,Math.min(640,+o.year||0)); syncTime(); draw()}
+  if(o.region){var g=REGIONS.filter(function(x){return x[0]===o.region})[0]; if(g) map.fitBounds(g[2])}
+  if(o.ll){var c=o.ll.split(",").map(Number); if(c.length>=2&&!isNaN(c[0])) map.setView([c[0],c[1]],c[2]||8)}
+  if(o.place&&BYID[o.place]) return openPlace(o.place,true);
+  if(o.ref) return bibleSet(o.ref);
+  if(o.w) return textSet(o.w,o.r);
+  if(o.q){var h=search(o.q); if(h.length===1||(h.length&&fold(h[0][1])===fold(o.q))) return openPlace(h[0][0],true); $("q").value=o.q; showHits(h)}
+}
+
+// ---- panel: bases, layers, filters ----
+function buildPanel(){
+  $("bases").innerHTML=Object.keys(BASES).map(function(k){return '<label class="chk"><input type="radio" name="base" value="'+k+'"> '+esc(BASES[k].t)+'</label>'}).join("");
+  $("bases").addEventListener("change",function(e){setBase(e.target.value)});
+  $("areas").innerHTML=LAYERS.filter(function(l){return l.kind==="area"}).map(function(l){
+    return '<label class="chk"><input type="checkbox" value="'+l.id+'"'+(S.areas.indexOf(l.id)>=0?" checked":"")+'> '+esc(l.title)+'</label>'}).join("");
+  $("lines").innerHTML=LAYERS.filter(function(l){return l.kind==="line"}).map(function(l){
+    return '<label class="chk"><input type="checkbox" value="'+l.id+'"'+(S.lines.indexOf(l.id)>=0?" checked":"")+'> '+esc(l.title)+'</label>'}).join("");
+  $("groups").innerHTML=GROUPS.map(function(g,i){return '<label class="chk"><input type="checkbox" value="'+i+'"'+(S.groups.indexOf(i)>=0?" checked":"")+'> <span class="sw" style="background:'+GCOL[i]+'"></span> '+esc(g[1])+'</label>'}).join("");
+  $("areas").addEventListener("change",function(e){S.matchYear=false; $("matchYear").checked=false; toggle(S.areas,e.target.value,e.target.checked); save(); syncAreas()});
+  $("lines").addEventListener("change",function(e){toggle(S.lines,e.target.value,e.target.checked); save(); syncLines()});
+  $("groups").addEventListener("change",function(e){toggle(S.groups,+e.target.value,e.target.checked); save(); draw()});
+  ["onlyBible","onlyTexts","matchYear"].forEach(function(k){var el=$(k); el.checked=!!S[k]; el.addEventListener("change",function(){S[k]=el.checked; save(); if(k==="matchYear") syncAreas(); else draw()})});
+  $("labelLang").value=S.labelLang; $("labelLang").addEventListener("change",function(){S.labelLang=this.value; save(); draw()});
+  $("density").value=String(S.density); $("density").addEventListener("change",function(){S.density=+this.value; save(); draw()});
+  $("credits").innerHTML='Places: <a href="https://pleiades.stoa.org" target="_blank" rel="noopener">Pleiades</a> (CC BY 3.0) and '+
+    '<a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> (CC BY 4.0). Roads, aqueducts, empires and provinces: '+
+    '<a href="https://github.com/AWMC/geodata" target="_blank" rel="noopener">Ancient World Mapping Center</a> (ODbL), from the Barrington Atlas. '+
+    'Coastlines and rivers: Natural Earth (public domain). Tiles as credited on the map.';
+}
+function toggle(a,v,on){var i=a.indexOf(v); if(on&&i<0) a.push(v); if(!on&&i>=0) a.splice(i,1)}
+var ACOL={persian:"#b5651d",alexander:"#7b4fa0",hasmonean:"#2f7f5f",rome60bc:"#b02a2a",herod:"#2a6fb0",senatorial:"#a0522d",rome117:"#b02a2a",rome200:"#9a3324",diocletian:"#6d3fa0"};
+function getLayer(id,kind){
+  var store=kind==="area"?AREAS:LINES;
+  if(!store[id]) store[id]=fetch("data/layers/"+id+".json").then(function(r){return r.json()}).then(function(j){
+    if(kind==="area") return L.geoJSON(j,{pane:"amareas",style:{color:ACOL[id]||"#8a3b12",weight:1.2,fillColor:ACOL[id]||"#8a3b12",fillOpacity:.12},
+      onEachFeature:function(f,l){if(f.properties.n) l.bindTooltip(esc(f.properties.n),{sticky:true,className:"alabel"})}});
+    var sty={roads:{color:"#7a4b22",weight:1.4,opacity:.8},aqueducts:{color:"#2c6e9b",weight:1.6,dashArray:"4 3"},canals:{color:"#2c6e9b",weight:1.6},walls:{color:"#444",weight:2}}[id];
+    return L.geoJSON(j,{pane:"amlines",style:function(f){return id==="roads"&&f.properties.m?Object.assign({},sty,{weight:2.2}):sty},
+      onEachFeature:function(f,l){if(f.properties.n) l.bindTooltip(esc(f.properties.n),{sticky:true})}});
+  });
+  return store[id];
+}
+function syncAreas(){
+  var want=S.matchYear?LAYERS.filter(function(l){return l.kind==="area"&&!S.allTime&&S.year>=l.y0&&S.year<=l.y1}).map(function(l){return l.id}):S.areas;
+  LAYERS.filter(function(l){return l.kind==="area"}).forEach(function(l){
+    var on=want.indexOf(l.id)>=0;
+    if(on||AREAS[l.id]) getLayer(l.id,"area").then(function(g){if(on) g.addTo(map); else map.removeLayer(g)});
+  });
+  [].forEach.call(document.querySelectorAll("#areas input"),function(i){i.checked=want.indexOf(i.value)>=0});
+}
+function syncLines(){
+  LAYERS.filter(function(l){return l.kind==="line"}).forEach(function(l){
+    var on=S.lines.indexOf(l.id)>=0;
+    if(on||LINES[l.id]) getLayer(l.id,"line").then(function(g){if(on) g.addTo(map); else map.removeLayer(g)});
+  });
+}
+
+// ---- time ----
+function syncTime(){
+  $("allTime").checked=S.allTime; $("year").disabled=S.allTime; $("year").value=S.year;
+  var per=PERIODS.filter(function(p){return Math.abs(p[1]-S.year)<=15})[0];
+  $("yearLbl").textContent=S.allTime?"":yr(S.year)+(per?" · "+per[0]:"");
+}
+$("allTime").addEventListener("change",function(){S.allTime=this.checked; save(); syncTime(); syncAreas(); draw()});
+$("year").addEventListener("input",function(){S.year=+this.value; syncTime(); clearTimeout(this.t); this.t=setTimeout(function(){save(); syncAreas(); draw()},120)});
+$("yearLbl").addEventListener("click",function(){
+  if(S.allTime) return;
+  var i=PERIODS.findIndex(function(p){return p[1]>S.year}); S.year=(PERIODS[i<0?0:i]||PERIODS[0])[1]; syncTime(); save(); syncAreas(); draw();
+});
+
+// ---- regions, panels ----
+$("regions").innerHTML=REGIONS.map(function(r){return '<button type="button" data-r="'+r[0]+'">'+esc(r[1])+'</button>'}).join("");
+$("regions").addEventListener("click",function(e){
+  var b=e.target.closest("button"); if(!b) return;
+  var g=REGIONS.filter(function(x){return x[0]===b.dataset.r})[0];
+  clearFocus();
+  if(g[0]==="pauline"){S.onlyBible=true; $("onlyBible").checked=true; save()}
+  map.fitBounds(g[2]);
+});
+$("menuBtn").addEventListener("click",function(){$("panel").hidden=!$("panel").hidden});
+document.addEventListener("click",function(e){var c=e.target.closest("[data-close]"); if(c){$(c.dataset.close).hidden=true; if(c.dataset.close==="sheet"){hilite.clearLayers(); setHash("")}}});
+map.on("click",function(){$("panel").hidden=true; showHits(null)});
+
+// ---- start ----
+var GROUPS=[];
+Promise.all([fetch("data/places.json").then(function(r){return r.json()}),fetch("data/refs.json").then(function(r){return r.json()}),fetch("data/layers.json").then(function(r){return r.json()})])
+.then(function(a){
+  P=a[0].p; GROUPS=a[0].groups; REFS=a[1]; LAYERS=a[2].layers;
+  P.forEach(function(r){BYID[r[0]]=r});
+  buildPanel(); setBase(S.base); syncTime(); syncAreas(); syncLines(); draw();
+  if(location.hash.length>1) route(location.hash);
+  if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App){
+    var A=Capacitor.Plugins.App;
+    A.addListener("appUrlOpen",function(d){route(d.url)});
+    if(A.getLaunchUrl) A.getLaunchUrl().then(function(d){if(d&&d.url) route(d.url)}).catch(function(){});
+    A.addListener("backButton",function(){
+      if(!$("hits").hidden) showHits(null); else if(!$("sheet").hidden){$("sheet").hidden=true; hilite.clearLayers(); clearFocus()} else if(!$("panel").hidden) $("panel").hidden=true; else A.exitApp();
+    });
+  }
+}).catch(function(e){toast("Couldn't load the places: "+e,6000)});
+window.addEventListener("hashchange",function(){route(location.hash)});
+if("serviceWorker" in navigator&&location.protocol==="https:"&&!NATIVE) navigator.serviceWorker.register("sw.js").catch(function(){});
+window.AncientMaps={route:route,openPlace:openPlace};
+})();

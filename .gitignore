@@ -1,0 +1,4 @@
+corpora/
+__pycache__/
+build-android/
+node_modules/

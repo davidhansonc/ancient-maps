@@ -1,0 +1,50 @@
+# Builds the Android app (APK) from app/: on every push to main that changes it, or by hand
+# (GitHub -> Actions -> "Android app" -> Run workflow). The APK is attached to the run (Artifacts -> ancient-maps-apk-<n>).
+# The app opens links ancientmaps://open?place=...|q=...|ref=Acts.17|w=tlg0099.tlg001&r=17.3 from the other apps,
+# and opens Greek Bible (greekbible://), ANE Reader (anereader://) and Greek Reader (greekreader://) links itself.
+name: Android app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**', 'android/**', '.github/workflows/android.yml']
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - name: Wrap the app as an Android app (Capacitor)
+        run: |
+          mkdir -p ~/.android && cp android/debug.keystore ~/.android/debug.keystore   # same key every build, so updates install over the old app
+          mkdir build-android && cd build-android
+          npm init -y > /dev/null
+          npm i @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/app@8
+          cp -r ../app www
+          npx cap init "Ancient Maps" org.david.ancientmaps --web-dir www
+          npx cap add android
+          mkdir -p assets && cp ../android/icon.png assets/icon-only.png
+          npx --yes @capacitor/assets generate --android --iconBackgroundColor '#efe6d2'
+          python3 - <<'PY'
+          import re
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p).read()
+          f = ('<intent-filter><action android:name="android.intent.action.VIEW"/>'
+               '<category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>'
+               '<data android:scheme="ancientmaps"/></intent-filter>')
+          s = re.sub(r'(<activity\b[^>]*android:name="[^"]*MainActivity"[\s\S]*?)(</activity>)', lambda m: m.group(1) + f + m.group(2), s, count=1)
+          assert 'android:scheme="ancientmaps"' in s, "MainActivity not found in the manifest"
+          open(p, "w").write(s)
+          PY
+          npx cap sync android
+      - name: Build the APK
+        run: |
+          cd build-android/android && ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../ancient-maps-${{ github.run_number }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ancient-maps-apk-${{ github.run_number }}
+          path: build-android/ancient-maps-${{ github.run_number }}.apk

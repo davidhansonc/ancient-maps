@@ -1,0 +1,87 @@
+{
+ "layers": [
+  {
+   "id": "persian",
+   "kind": "area",
+   "title": "Persian Empire (c. 500 BC)",
+   "y0": -550,
+   "y1": -331
+  },
+  {
+   "id": "alexander",
+   "kind": "area",
+   "title": "Alexander's empire (323 BC)",
+   "y0": -330,
+   "y1": -301
+  },
+  {
+   "id": "hasmonean",
+   "kind": "area",
+   "title": "Hasmonean kingdom",
+   "y0": -140,
+   "y1": -64
+  },
+  {
+   "id": "rome60bc",
+   "kind": "area",
+   "title": "Roman Republic, 60 BC",
+   "y0": -100,
+   "y1": -31
+  },
+  {
+   "id": "herod",
+   "kind": "area",
+   "title": "Herod's kingdom",
+   "y0": -37,
+   "y1": -4
+  },
+  {
+   "id": "senatorial",
+   "kind": "area",
+   "title": "Senatorial provinces (Augustus)",
+   "y0": -30,
+   "y1": 50
+  },
+  {
+   "id": "rome117",
+   "kind": "area",
+   "title": "Roman Empire, AD 117",
+   "y0": 51,
+   "y1": 160
+  },
+  {
+   "id": "rome200",
+   "kind": "area",
+   "title": "Roman provinces, AD 200",
+   "y0": 161,
+   "y1": 284
+  },
+  {
+   "id": "diocletian",
+   "kind": "area",
+   "title": "Provinces after Diocletian",
+   "y0": 285,
+   "y1": 640
+  },
+  {
+   "id": "roads",
+   "kind": "line",
+   "title": "Roman roads"
+  },
+  {
+   "id": "aqueducts",
+   "kind": "line",
+   "title": "Aqueducts"
+  },
+  {
+   "id": "canals",
+   "kind": "line",
+   "title": "Canals"
+  },
+  {
+   "id": "walls",
+   "kind": "line",
+   "title": "Walls"
+  }
+ ]
+}

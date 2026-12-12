@@ -1,0 +1,60 @@
+# Ancient Maps
+
+A map of the ancient Near East and the Greek and Roman world, from Spain and Britain to Persia, built from open data.
+It goes with the three reading apps: Greek Bible, Greek Reader and ANE Reader.
+
+- **28,000 places** from the [Pleiades](https://pleiades.stoa.org) gazetteer, each with its Greek, Latin, Hebrew,
+  Akkadian and other ancient names, dates, description and connected places.
+- **1,300 Bible places** from [OpenBible.info](https://www.openbible.info/geo/), joined to Pleiades where they are the
+  same place, each with every verse that names it.
+- **1,900 places cited in Greek and Latin texts** (Strabo, Pausanias, Herodotus, Thucydides, Polybius, Josephus ...),
+  from the references in Pleiades.
+- **Roman roads, aqueducts, canals and walls**, and **empires and provinces** (Persia, Alexander, the Hasmoneans, Herod,
+  the Roman Republic and Empire at several dates) from the [Ancient World Mapping Center](https://github.com/AWMC/geodata).
+- A **time bar** (3000 BC to AD 640) that shows the places attested in a year, and can switch the empire shown with it.
+- Base maps: AWMC's ancient-world tiles, the Digital Atlas of the Roman Empire, OpenTopoMap, or a plain map drawn
+  from Natural Earth that works offline.
+
+## Links with the other apps
+
+The place sheet opens verses and passages in the other apps:
+
+| App | Link | Numbering |
+| --- | --- | --- |
+| Greek Bible | `greekbible://open?ref=John.4.5` | English (OSIS) |
+| ANE Reader | `anereader://open?w=bible.GEN&b=12&r=6` | Hebrew |
+| Greek Reader | `greekreader://cite?w=tlg0099.tlg001&r=17.3.8` | the text's own |
+
+The other apps open the map with `ancientmaps://open?...` (in a browser, the same after `#`):
+
+| Parameter | Shows |
+| --- | --- |
+| `place=579885` | a Pleiades place (or `ob:` + an OpenBible id) |
+| `q=Ephesus` | a place by name, in English, Greek, Latin or Hebrew |
+| `ref=Acts.17` or `ref=Acts.17.22` | the places named in a Bible chapter or verse (English numbering) |
+| `w=tlg0525.tlg001&r=1.1` | the places cited in a passage of a Greek or Latin work |
+| `ll=37.97,23.72,10`, `year=-586`, `region=gaul` | a view, a year, a region |
+
+## Layout
+
+```
+app/                the app: index.html, app.js, app.css, Leaflet, and data/
+  data/places.json  one row per place (what the map draws and searches)
+  data/d/NN.json    each place's details, in 64 shards
+  data/refs.json    Bible chapter / text passage -> places
+  data/layers/      AWMC lines and areas, simplified
+  data/basemap.json Natural Earth land, lakes, rivers
+pipeline/
+  fetch.sh          clone the sources into corpora/
+  build.py          corpora -> app/data
+  basemap.py        Natural Earth -> app/data/basemap.json
+  inputs/           greek-bible-places.json (Greek names and Septuagint verses, from the Greek Bible app),
+                    eng_heb.tsv (English -> Hebrew verse numbers, from TVTMS)
+android/            the signing key for debug builds and the app icon
+.github/workflows/  android.yml (APK on every push), data.yml (monthly data rebuild)
+```
+
+To rebuild the data: `pipeline/fetch.sh && python3 pipeline/build.py && python3 pipeline/basemap.py --ne corpora/natural-earth-vector/geojson`.
+To try it in a browser: `cd app && python3 -m http.server`, then open http://localhost:8000.
+
+See `LICENSES/DATA.md` for the sources and their licenses.
