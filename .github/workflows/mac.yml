@@ -1,0 +1,46 @@
+# Builds the Mac app (.dmg): the same web app as the Android app (app/), wrapped with Electron (mac/).
+# Runs by hand (GitHub -> Actions -> "Mac app" -> Run workflow) and on changes to app/ or mac/.
+# The .dmg goes to the "mac" release (Releases -> mac -> Ancient-Maps.dmg). Open it and drag the app to Applications.
+# The app is not signed with an Apple Developer ID, so the first time macOS refuses to open it:
+# System Settings -> Privacy & Security -> "Open Anyway"  (or in Terminal:  xattr -cr "/Applications/Ancient Maps.app" )
+name: Mac app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**', 'mac/**', '.github/workflows/mac.yml']
+permissions:
+  contents: write
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Wrap the app for the Mac (Electron, Apple Silicon + Intel)
+        run: |
+          cd mac
+          cp -r ../app www
+          npm i --no-save --no-audit --no-fund electron electron-builder
+          npx electron-builder --mac --universal -c.buildVersion=${{ github.run_number }} -c.extraMetadata.version=1.0.${{ github.run_number }}
+      - name: Sign for this Mac only (ad hoc), test it opens, make the .dmg
+        run: |
+          cd mac/dist
+          APP="$(find . -maxdepth 2 -name '*.app' -type d | head -1)"
+          echo "app: $APP"
+          codesign --force --deep --sign - "$APP"             # Apple Silicon won't run an app with no signature at all
+          EXE="$(find "$APP/Contents/MacOS" -type f -maxdepth 1 | head -1)"
+          AM_SMOKE=1 "$EXE" --enable-logging=stderr > smoke.log 2>&1 &
+          PID=$!; for i in $(seq 60); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+          kill $PID 2>/dev/null || true; wait $PID || true
+          cat smoke.log
+          grep -q "SMOKE OK.*router ok" smoke.log
+          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname "Ancient Maps" -srcfolder dmg -ov -format UDZO ../Ancient-Maps.dmg
+      - name: Publish the .dmg (release "mac")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view mac >/dev/null 2>&1 || gh release create mac --title "Mac app" --notes "The latest build of the Mac app. Open Ancient-Maps.dmg and drag the app to Applications. First launch: System Settings -> Privacy & Security -> Open Anyway."
+          gh release upload mac mac/Ancient-Maps.dmg --clobber

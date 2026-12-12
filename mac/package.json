@@ -1,0 +1,21 @@
+{
+  "name": "ancient-maps",
+  "productName": "Ancient Maps",
+  "version": "1.0.0",
+  "description": "Maps of the ancient Near East and the Greek and Roman world",
+  "main": "main.js",
+  "author": "David",
+  "private": true,
+  "build": {
+    "appId": "org.david.ancientmaps",
+    "files": ["main.js", "preload.js", "www/**/*"],
+    "directories": {"buildResources": "res", "output": "dist"},
+    "protocols": [{"name": "Ancient Maps link", "schemes": ["ancientmaps"]}],
+    "mac": {
+      "category": "public.app-category.reference",
+      "icon": "res/icon.png",
+      "identity": null,
+      "target": ["dir"]
+    }
+  }
+}

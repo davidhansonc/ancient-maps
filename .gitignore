@@ -2,3 +2,6 @@ corpora/
 __pycache__/
 build-android/
 node_modules/
+mac/www/
+mac/dist/
+mac/node_modules/

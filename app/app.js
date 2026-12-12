@@ -160,7 +160,8 @@ function details(id){
 }
 
 function openApp(url,name){
-  if(!NATIVE){toast(name+" opens from the Android app. Here, use the web link.",3500); return}
+  if(window.AMNative){if(!AMNative.openUrl(url)) toast(name+" isn't installed on this Mac, or can't open links.",3500); return}   // Mac app (mac/)
+  if(!NATIVE){toast(name+" opens from the Android or Mac app.",3500); return}
   try{location.href=url}catch(e){}
   setTimeout(function(){if(document.visibilityState==="visible") toast("If nothing opened, "+name+" isn't installed or is too old.",3500)},1500);
 }

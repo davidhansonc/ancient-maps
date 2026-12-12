@@ -50,8 +50,9 @@ pipeline/
   basemap.py        Natural Earth -> app/data/basemap.json
   inputs/           greek-bible-places.json (Greek names and Septuagint verses, from the Greek Bible app),
                     eng_heb.tsv (English -> Hebrew verse numbers, from TVTMS)
-android/            the signing key for debug builds and the app icon
-.github/workflows/  android.yml (APK on every push), data.yml (monthly data rebuild)
+android/            the signing key for debug builds and the app icon (make_icon.py)
+mac/                the Mac app: Electron around app/ (main.js, preload.js); res/icon.png
+.github/workflows/  android.yml (APK -> release "apk"), mac.yml (.dmg -> release "mac"), data.yml (monthly data rebuild)
 ```
 
 To rebuild the data: `pipeline/fetch.sh && python3 pipeline/build.py && python3 pipeline/basemap.py --ne corpora/natural-earth-vector/geojson`.
