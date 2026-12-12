@@ -6,6 +6,7 @@
      Greek Reader  greekreader://cite?w=tlg0099.tlg001&r=17.3.8
    Links in (the same parameters work after # in a browser, or in ancientmaps://open?...):
      place=<Pleiades id | ob:OpenBible id>   q=<name>   ref=<OSIS chapter or verse, e.g. Acts.17 or Acts.17.22>
+     at=<OSIS verse>  (with place: the verse the place was read in; the time bar moves to that book's time)
      w=<work, e.g. tlg0099.tlg001>&r=<passage, e.g. 17.3>   ll=<lat>,<lon>[,<zoom>]   year=<-586 | 30>   region=<key> */
 (function(){
 "use strict";
@@ -329,14 +330,32 @@ function textSet(w,r){
 // ---- links in ----
 function setHash(h){try{history.replaceState(null,"",h?"#"+h:location.pathname+location.search)}catch(e){}}
 function params(s){var o={}; String(s||"").replace(/^[^?#]*[?#]/,"").split("&").forEach(function(kv){if(!kv) return; var i=kv.indexOf("="); o[decodeURIComponent(i<0?kv:kv.slice(0,i))]=i<0?"":decodeURIComponent(kv.slice(i+1).replace(/\+/g," "))}); return o}
+// About when each book's events take place, for the time bar when a link comes from a verse.
+var ERA={Gen:-1850,Exod:-1300,Lev:-1300,Num:-1250,Deut:-1250,Josh:-1200,Judg:-1150,Ruth:-1100,"1Sam":-1050,"2Sam":-1000,
+  "1Kgs":-900,"2Kgs":-750,"1Chr":-1000,"2Chr":-850,Ezra:-450,Neh:-440,Esth:-470,Job:-1000,Ps:-1000,Prov:-950,Eccl:-950,Song:-950,
+  Isa:-700,Jer:-600,Lam:-586,Ezek:-580,Dan:-550,Hos:-750,Joel:-800,Amos:-760,Obad:-586,Jonah:-770,Mic:-720,Nah:-620,Hab:-600,
+  Zeph:-630,Hag:-520,Zech:-520,Mal:-450,Tob:-700,Jdt:-600,"1Macc":-160,"2Macc":-165,"3Macc":-210,"4Macc":-170,Bar:-580,Sir:-190,
+  Wis:-50,"1Esd":-450,Matt:30,Mark:30,Luke:30,John:30,Acts:50};
+function eraOf(osis){var b=String(osis||"").split(".")[0]; if(b in ERA) return ERA[b]; return /^(Rom|1Cor|2Cor|Gal|Eph|Phil|Col|1Thess|2Thess|1Tim|2Tim|Titus|Phlm|Heb|Jas|1Pet|2Pet|1John|2John|3John|Jude|Rev)$/.test(b)?60:null}
+function setYear(y){if(y==null||isNaN(y)) return; y=Math.max(-3000,Math.min(640,Math.round(y))); if(y===S.year&&!S.allTime) return; S.allTime=false; S.year=y; syncTime(); save(); syncAreas(); draw()}
+// A place opened from a link: move the time bar to when it is read about (at=), or into its own dates,
+// or to the time of the first verse that names it (Bible places).
+function placeYear(id,at){
+  var r=BYID[id]; if(!r) return;
+  if(eraOf(at)!=null) return setYear(eraOf(at));
+  var a=r[6],b=r[7];
+  if(a!==""||b!==""){ if(a!==""&&S.year<a) setYear(a); else if(b!==""&&S.year>b) setYear(b); return }
+  details(id).then(function(d){var v=d.b&&d.b.osis||[]; for(var i=0;i<v.length;i++) if(eraOf(v[i])!=null) return setYear(eraOf(v[i]))});
+}
+var pendingRoute=null;
 function route(url){
-  var o=params(url); if(!P) return;
+  var o=params(url); if(!P){pendingRoute=url; return}      // a link that launched the app waits for the places
   if(o.year){S.allTime=false; S.year=Math.max(-3000,Math.min(640,+o.year||0)); syncTime(); draw()}
   if(o.region){var g=REGIONS.filter(function(x){return x[0]===o.region})[0]; if(g) map.fitBounds(g[2])}
   if(o.ll){var c=o.ll.split(",").map(Number); if(c.length>=2&&!isNaN(c[0])) map.setView([c[0],c[1]],c[2]||8)}
   if(o.place&&!BYID[o.place]&&/^ob:/.test(o.place)&&REFS.ob) o.place=REFS.ob[o.place.slice(3)]||o.place;   // a Bible place joined to Pleiades
-  if(o.place&&BYID[o.place]) return openPlace(o.place,true);
-  if(o.ref) return bibleSet(o.ref);
+  if(o.place&&BYID[o.place]){if(!o.year) placeYear(o.place,o.at); return openPlace(o.place,true)}
+  if(o.ref){if(!o.year) setYear(eraOf(o.ref)); return bibleSet(o.ref)}
   if(o.w) return textSet(o.w,o.r);
   if(o.q){var h=search(o.q); if(h.length===1||(h.length&&fold(h[0][1])===fold(o.q))) return openPlace(h[0][0],true); $("q").value=o.q; showHits(h)}
 }
@@ -423,6 +442,7 @@ Promise.all([fetch("data/places.json").then(function(r){return r.json()}),fetch(
   P.forEach(function(r){BYID[r[0]]=r});
   buildPanel(); setBase(S.base); syncTime(); syncAreas(); syncLines(); draw();
   if(location.hash.length>1) route(location.hash);
+  if(pendingRoute){var u=pendingRoute; pendingRoute=null; route(u)}
   if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App){
     var A=Capacitor.Plugins.App;
     A.addListener("appUrlOpen",function(d){route(d.url)});
