@@ -72,6 +72,8 @@ function setBase(k){
 // ---- places ----
 var dots=L.layerGroup().addTo(map), labels=L.layerGroup().addTo(map), hilite=L.layerGroup().addTo(map);
 var focus=null;                                       // ids to show whatever the filters (a passage's places)
+var sel=null;                                         // the open place: always drawn and labelled, whatever the filters
+function unselect(){hilite.clearLayers(); if(sel){sel=null; draw()}}
 function visible(r){
   if(focus) return focus[r[0]];
   if(S.groups.indexOf(r[4])<0) return false;
@@ -103,10 +105,11 @@ function draw(){
   if(!P) return;
   dots.clearLayers(); labels.clearLayers();
   var b=map.getBounds().pad(.05), z=map.getZoom(), n=focus?100000:Math.round(S.density*(z>=9?2:1)), out=[];
-  for(var i=0;i<P.length&&out.length<n;i++){var r=P[i]; if(r[2]<b.getSouth()||r[2]>b.getNorth()||r[3]<b.getWest()||r[3]>b.getEast()) continue; if(visible(r)) out.push(r)}
+  var S0=sel&&BYID[sel]; if(S0) out.push(S0);
+  for(var i=0;i<P.length&&out.length<n;i++){var r=P[i]; if(r===S0||r[2]<b.getSouth()||r[2]>b.getNorth()||r[3]<b.getWest()||r[3]>b.getEast()) continue; if(visible(r)) out.push(r)}
   var nl=z<=4?18:z<=5?35:z<=7?60:110, boxes=[], tp=map.getSize();
   out.forEach(function(r,k){
-    var big=k<12&&z<=6, reg=r[4]===1;
+    var big=r===S0||(k<12&&z<=6), reg=r[4]===1&&r!==S0;
     var m=L.circleMarker([r[2],r[3]],{renderer:canvas,radius:reg?3:big?5.5:k<nl?4.2:3,color:"#fff",weight:1,fillColor:GCOL[r[4]],fillOpacity:reg?.55:.95});
     m.on("click",function(){openPlace(r[0])});
     m.bindTooltip(esc(label(r)),{direction:"top",offset:[0,-4]});
@@ -182,12 +185,13 @@ function verseUrl(o,heb){
 }
 function openPlace(id,fly){
   var r=BYID[id]; if(!r) return;
-  hilite.clearLayers();
+  hilite.clearLayers(); sel=id;
   L.circleMarker([r[2],r[3]],{radius:11,color:"#8a3b12",weight:2.5,fill:false,interactive:false}).addTo(hilite);
   if(fly){
-    var z=Math.max(map.getZoom(),r[4]===1?6:9), w=sheetW();
+    var z=Math.max(map.getZoom(),r[4]===1?6:10), w=sheetW();   // close enough to tell a village from the city next to it
     map.setView(w?map.unproject(map.project([r[2],r[3]],z).add([w/2,0]),z):[r[2],r[3]],z);
   }
+  draw();
   var tn=timeName(r);
   $("sTitle").textContent=tn?tn+" ("+r[1]+")":r[1];
   $("sBody").innerHTML='<p class="muted">Loading…</p>';
@@ -431,7 +435,7 @@ $("regions").addEventListener("click",function(e){
   map.fitBounds(g[2]);
 });
 $("menuBtn").addEventListener("click",function(){$("panel").hidden=!$("panel").hidden});
-document.addEventListener("click",function(e){var c=e.target.closest("[data-close]"); if(c){$(c.dataset.close).hidden=true; if(c.dataset.close==="sheet"){hilite.clearLayers(); setHash("")}}});
+document.addEventListener("click",function(e){var c=e.target.closest("[data-close]"); if(c){$(c.dataset.close).hidden=true; if(c.dataset.close==="sheet"){unselect(); setHash("")}}});
 map.on("click",function(){$("panel").hidden=true; showHits(null)});
 
 // ---- start ----
@@ -448,7 +452,7 @@ Promise.all([fetch("data/places.json").then(function(r){return r.json()}),fetch(
     A.addListener("appUrlOpen",function(d){route(d.url)});
     if(A.getLaunchUrl) A.getLaunchUrl().then(function(d){if(d&&d.url) route(d.url)}).catch(function(){});
     A.addListener("backButton",function(){
-      if(!$("hits").hidden) showHits(null); else if(!$("sheet").hidden){$("sheet").hidden=true; hilite.clearLayers(); clearFocus()} else if(!$("panel").hidden) $("panel").hidden=true; else A.exitApp();
+      if(!$("hits").hidden) showHits(null); else if(!$("sheet").hidden){$("sheet").hidden=true; unselect(); clearFocus()} else if(!$("panel").hidden) $("panel").hidden=true; else A.exitApp();
     });
   }
 }).catch(function(e){toast("Couldn't load the places: "+e,6000)});
