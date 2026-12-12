@@ -25,6 +25,10 @@ The place sheet opens verses and passages in the other apps:
 | ANE Reader | `anereader://goto?q=GEN 12:6` (opens its Go to list: every version and manuscript of the verse) | Hebrew (New Testament: English) |
 | Greek Reader | `greekreader://cite?w=tlg0099.tlg001&r=17.3.8` | the text's own |
 
+All three take these links on Android and on the Mac. The Mac apps are the .dmg files on each repository's `app`
+release: `greek-bible.dmg`, `greek-reader-mac.dmg`, `ane-reader-mac.dmg` (this app's is `Ancient-Maps.dmg` on the
+`mac` release). If an app isn't installed, the map says so.
+
 The other apps open the map with `ancientmaps://open?...` (in a browser, the same after `#`):
 
 | Parameter | Shows |
