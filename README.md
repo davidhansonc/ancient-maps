@@ -11,6 +11,11 @@ It goes with the three reading apps: Greek Bible, Greek Reader and ANE Reader.
   from the references in Pleiades.
 - **Roman roads, aqueducts, canals and walls**, and **empires and provinces** (Persia, Alexander, the Hasmoneans, Herod,
   the Roman Republic and Empire at several dates) from the [Ancient World Mapping Center](https://github.com/AWMC/geodata).
+- **Journeys**, each one on or off from the menu: Paul (his early years, three journeys and the voyage to Rome), Jesus
+  (seven episodes), Abraham, Jacob, the Exodus, David fleeing Saul, Elijah, Jonah, the exile and the return, Philip and
+  Peter; and, from the Greek and Latin historians, Xenophon's march of the Ten Thousand, Herodotus, Alexander, Hannibal
+  and Caesar in Gaul. A route lists its stops with the verse or passage for each, which opens in the reading apps.
+  Voyages are drawn round the coasts.
 - A **time bar** (3000 BC to AD 640) that shows the places attested in a year, and can switch the empire shown with it.
 - Base maps: AWMC's ancient-world tiles, the Digital Atlas of the Roman Empire, OpenTopoMap, or a plain map drawn
   from Natural Earth that works offline.
@@ -37,7 +42,10 @@ The other apps open the map with `ancientmaps://open?...` (in a browser, the sam
 | `q=Ephesus` | a place by name, in English, Greek, Latin or Hebrew |
 | `ref=Acts.17` or `ref=Acts.17.22` | the places named in a Bible chapter or verse (English numbering) |
 | `w=tlg0525.tlg001&r=1.1` | the places cited in a passage of a Greek or Latin work |
+| `journey=paul2` | a journey (ids in `app/data/journeys.json`: `paul0`–`paul4`, `jesus1`–`jesus7`, `abraham`, `exodus`, `alexander` ...) |
 | `ll=37.97,23.72,10`, `year=-586`, `region=gaul` | a view, a year, a region |
+
+A `ref=` link for a chapter that a journey covers (Acts 16, Mark 7, Genesis 12 ...) also draws that journey.
 
 ## Layout
 
@@ -48,10 +56,12 @@ app/                the app: index.html, app.js, app.css, Leaflet, and data/
   data/refs.json    Bible chapter / text passage -> places
   data/layers/      AWMC lines and areas, simplified
   data/basemap.json Natural Earth land, lakes, rivers
+  data/journeys.json the journeys (from pipeline/journeys.py)
 pipeline/
   fetch.sh          clone the sources into corpora/
   build.py          corpora -> app/data
   basemap.py        Natural Earth -> app/data/basemap.json
+  journeys.py       the journeys, by hand: stops, verses and bends -> app/data/journeys.json (voyages routed by sea)
   inputs/           greek-bible-places.json (Greek names and Septuagint verses, from the Greek Bible app),
                     eng_heb.tsv (English -> Hebrew verse numbers, from TVTMS)
 android/            the signing key for debug builds and the app icon (make_icon.py)

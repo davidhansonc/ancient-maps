@@ -58,3 +58,12 @@ summary{cursor:pointer;color:var(--muted)}
 .leaflet-control-attribution{font-size:10px;max-width:70vw}
 .leaflet-bottom{bottom:52px}
 .leaflet-top{top:86px}
+.jgh{display:flex;align-items:center;justify-content:space-between}
+.jr{display:flex;align-items:center;justify-content:space-between;padding-left:22px}
+.jr .go,.jgh .go{width:28px;height:28px;box-shadow:none;background:none;color:var(--accent);font-size:1.2em}
+.rarrow{background:none;border:0}
+.rarrow span{display:block;font-size:13px;line-height:14px;text-align:center;text-shadow:0 0 2px #fff,0 0 2px #fff}
+ol.stops{padding-left:1.6em;margin:8px 0}
+ol.stops li{margin:3px 0}
+ol.stops li.via{opacity:.7}
+ol.stops .refs{display:inline-flex;margin:0}

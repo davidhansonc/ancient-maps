@@ -6,6 +6,7 @@
      Greek Reader  greekreader://cite?w=tlg0099.tlg001&r=17.3.8
    Links in (the same parameters work after # in a browser, or in ancientmaps://open?...):
      place=<Pleiades id | ob:OpenBible id>   q=<name>   ref=<OSIS chapter or verse, e.g. Acts.17 or Acts.17.22>
+     journey=<route id, e.g. paul2 or jesus4: a journey from data/journeys.json, drawn and listed>
      at=<OSIS verse>  (with place: the verse the place was read in; the time bar moves to that book's time)
      w=<work, e.g. tlg0099.tlg001>&r=<passage, e.g. 17.3>   ll=<lat>,<lon>[,<zoom>]   year=<-586 | 30>   region=<key> */
 (function(){
@@ -15,7 +16,7 @@ var NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePl
 var S=load();                                   // settings, kept between visits
 function load(){try{return Object.assign(defaults(),JSON.parse(localStorage.getItem("am-settings")||"{}"))}catch(e){return defaults()}}
 function defaults(){return {base:"ancient",areas:[],lines:["roads"],groups:[0,1,2,3,4,5,6],onlyBible:false,onlyTexts:false,labelLang:"en",density:500,
-  allTime:true,year:30,matchYear:false,view:null}}
+  allTime:true,year:30,matchYear:false,view:null,journeys:[]}}
 function save(){try{localStorage.setItem("am-settings",JSON.stringify(S))}catch(e){}}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function toast(t,ms){var el=$("toast"); el.textContent=t; el.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(function(){el.hidden=true},ms||2600)}
@@ -308,7 +309,7 @@ function showSet(ids,title){
     ids.map(function(i){return '<button type="button" class="chip" data-go="'+esc(i)+'">'+esc(BYID[i][1])+'</button>'}).join("")+
     '</div><div class="apps"><button type="button" id="showAll">Show all places again</button></div>';
   $("sheet").hidden=false;
-  $("showAll").onclick=function(){clearFocus(); $("sheet").hidden=true; setHash("")};
+  $("showAll").onclick=function(){clearFocus(); clearTempRoutes(); $("sheet").hidden=true; setHash("")};
   return true;
 }
 function bibleSet(ref){
@@ -359,7 +360,12 @@ function route(url){
   if(o.ll){var c=o.ll.split(",").map(Number); if(c.length>=2&&!isNaN(c[0])) map.setView([c[0],c[1]],c[2]||8)}
   if(o.place&&!BYID[o.place]&&/^ob:/.test(o.place)&&REFS.ob) o.place=REFS.ob[o.place.slice(3)]||o.place;   // a Bible place joined to Pleiades
   if(o.place&&BYID[o.place]){if(!o.year) placeYear(o.place,o.at); return openPlace(o.place,true)}
-  if(o.ref){if(!o.year) setYear(eraOf(o.ref)); return bibleSet(o.ref)}
+  if(o.journey) return openRoute(o.journey,true);
+  if(o.ref){                                               // a chapter's places, and the journey it is part of
+    if(!o.year) setYear(eraOf(o.ref));
+    routesForRef(o.ref).then(function(rs){rs.forEach(function(r){tempRoutes[r.id]=1}); syncRoutes()});
+    return bibleSet(o.ref);
+  }
   if(o.w) return textSet(o.w,o.r);
   if(o.q){var h=search(o.q); if(h.length===1||(h.length&&fold(h[0][1])===fold(o.q))) return openPlace(h[0][0],true); $("q").value=o.q; showHits(h)}
 }
@@ -382,7 +388,8 @@ function buildPanel(){
   $("credits").innerHTML='Places: <a href="https://pleiades.stoa.org" target="_blank" rel="noopener">Pleiades</a> (CC BY 3.0) and '+
     '<a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> (CC BY 4.0). Roads, aqueducts, empires and provinces: '+
     '<a href="https://github.com/AWMC/geodata" target="_blank" rel="noopener">Ancient World Mapping Center</a> (ODbL), from the Barrington Atlas. '+
-    'Coastlines and rivers: Natural Earth (public domain). Tiles as credited on the map.';
+    'Coastlines and rivers: Natural Earth (public domain). Journeys drawn by hand from the Bible and the ancient historians. Tiles as credited on the map.';
+  buildJourneys();
 }
 function toggle(a,v,on){var i=a.indexOf(v); if(on&&i<0) a.push(v); if(!on&&i>=0) a.splice(i,1)}
 var ACOL={persian:"#b5651d",alexander:"#7b4fa0",hasmonean:"#2f7f5f",rome60bc:"#b02a2a",herod:"#2a6fb0",senatorial:"#a0522d",rome117:"#b02a2a",rome200:"#9a3324",diocletian:"#6d3fa0"};
@@ -412,6 +419,127 @@ function syncLines(){
   });
 }
 
+// ---- journeys: Paul, Jesus and others, drawn from data/journeys.json (pipeline/journeys.py) ----
+var JR=null, JBY={}, JGROUPS=[], routeLayers={}, tempRoutes={};
+var routePane=map.createPane("amroutes"); routePane.style.zIndex=380;
+var routeCanvas=L.canvas({pane:"amroutes",padding:.3,tolerance:5});
+var arrows=L.layerGroup().addTo(map), routesOn=L.layerGroup().addTo(map);
+function journeys(){
+  if(!journeys.p) journeys.p=fetch("data/journeys.json").then(function(r){return r.json()}).then(function(j){
+    JR=j.routes; JGROUPS=j.groups; JR.forEach(function(r){JBY[r.id]=r}); return j});
+  return journeys.p;
+}
+function refLabel(s){
+  if(s.v){var p=s.v.split("."); return shortBook(p[0])+" "+p[1]+(p[2]?":"+p[2]:"")}
+  return s.r?(s.l||"")+" "+s.r:"";
+}
+function refLink(s){                                       // a stop's verse or passage, opening in the reading apps
+  if(s.v){var u=verseUrl(s.v); return '<a href="#" data-app="'+u[1]+'" data-u="'+esc(u[0])+'">'+esc(refLabel(s))+'</a>'}
+  if(s.w&&/^tlg/.test(s.w)) return '<a href="#" data-app="Greek Reader" data-u="'+esc("greekreader://cite?w="+s.w+"&r="+encodeURIComponent(s.r)+"&l="+encodeURIComponent(workName(s.w)+" "+s.r))+'">'+esc(refLabel(s))+'</a>';
+  if(s.w) return '<a href="https://scaife.perseus.org/reader/urn:cts:latinLit:'+esc(s.w)+':'+esc(s.r)+'/" target="_blank" rel="noopener">'+esc(refLabel(s))+'</a>';
+  return "";
+}
+function routeLayer(r){
+  if(routeLayers[r.id]) return routeLayers[r.id];
+  var g=L.layerGroup();
+  r.legs.forEach(function(l){
+    L.polyline(l.c,{renderer:routeCanvas,color:"#fff",weight:6,opacity:.75,interactive:false}).addTo(g);
+    var pl=L.polyline(l.c,{renderer:routeCanvas,color:r.col,weight:3.2,opacity:.95,dashArray:l.sea?"7 6":null}).addTo(g);
+    pl.bindTooltip(esc(r.t),{sticky:true}); pl.on("click",function(e){L.DomEvent.stopPropagation(e); openRoute(r.id)});
+  });
+  r.stops.forEach(function(s,i){
+    var m=L.circleMarker(s.ll,{renderer:routeCanvas,radius:s.via?3:4.5,color:r.col,weight:2,fillColor:s.via?r.col:"#fff",fillOpacity:s.via?.5:1});
+    m.bindTooltip(esc(s.n)+(s.v||s.r?" · "+esc(refLabel(s)):s.via?" (on the way)":""),{direction:"top",offset:[0,-4]});
+    m.on("click",function(e){L.DomEvent.stopPropagation(e); openRoute(r.id)});
+    m.addTo(g);
+  });
+  return routeLayers[r.id]=g;
+}
+function shownRoutes(){return JR?JR.filter(function(r){return S.journeys.indexOf(r.id)>=0||tempRoutes[r.id]}):[]}
+function syncRoutes(){
+  if(!JR){if(S.journeys.length||Object.keys(tempRoutes).length) journeys().then(syncRoutes); return}
+  var want=shownRoutes();
+  JR.forEach(function(r){var l=routeLayers[r.id], on=want.indexOf(r)>=0; if(on) routesOn.addLayer(routeLayer(r)); else if(l) routesOn.removeLayer(l)});
+  drawArrows();
+  [].forEach.call(document.querySelectorAll("#journeys input[data-r]"),function(i){i.checked=S.journeys.indexOf(i.dataset.r)>=0});
+  [].forEach.call(document.querySelectorAll("#journeys input[data-g]"),function(i){
+    var rs=JR.filter(function(r){return r.g===i.dataset.g}), n=rs.filter(function(r){return S.journeys.indexOf(r.id)>=0}).length;
+    i.checked=n===rs.length; i.indeterminate=n>0&&n<rs.length;
+  });
+}
+function drawArrows(){                                     // which way each leg goes, where it is long enough to show
+  arrows.clearLayers();
+  var z=map.getZoom(), b=map.getBounds().pad(.1);
+  shownRoutes().forEach(function(r){
+    r.legs.forEach(function(l){
+      var run=0;
+      for(var i=1;i<l.c.length;i++){
+        var a=map.project(l.c[i-1],z), c=map.project(l.c[i],z), d=a.distanceTo(c); run+=d;
+        if(run<90||d<36) continue;
+        run=0;
+        var mid=map.unproject(a.add(c).divideBy(2),z); if(!b.contains(mid)) continue;
+        var ang=Math.atan2(c.y-a.y,c.x-a.x)*180/Math.PI;
+        arrows.addLayer(L.marker(mid,{interactive:false,pane:"amroutes",icon:L.divIcon({className:"rarrow",iconSize:[14,14],iconAnchor:[7,7],
+          html:'<span style="transform:rotate('+ang.toFixed(0)+'deg);color:'+r.col+'">➤</span>'})}));
+      }
+    });
+  });
+}
+map.on("zoomend moveend",function(){if(JR&&shownRoutes().length) drawArrows()});
+function setRoutes(ids,on){ids.forEach(function(id){toggle(S.journeys,id,on)}); save(); syncRoutes()}
+function openRoute(id,fit){
+  journeys().then(function(){
+    var r=JBY[id]; if(!r) return;
+    if(S.journeys.indexOf(id)<0) tempRoutes[id]=1;
+    syncRoutes(); hilite.clearLayers(); sel=null;
+    if(fit){var bb=L.latLngBounds([]); r.legs.forEach(function(l){l.c.forEach(function(c){bb.extend(c)})}); map.fitBounds(bb.pad(.08),fitPad({maxZoom:10}))}
+    $("sTitle").textContent=r.t;
+    var on=S.journeys.indexOf(id)>=0, seen={};
+    var h='<p class="muted"><span class="sw" style="background:'+r.col+'"></span> '+esc(r.sub)+'</p>';
+    if(r.note) h+='<p class="small">'+esc(r.note)+'</p>';
+    h+='<div class="apps"><button type="button" data-rt="keep" class="'+(on?"on":"")+'">'+(on?"On the map":"Keep on the map")+'</button>'+
+      '<button type="button" data-rt="fit">Show the whole route</button><button type="button" data-rt="year">Map in '+esc(yr(r.year))+'</button></div>';
+    h+='<ol class="stops">'+r.stops.map(function(s){
+      return '<li class="'+(s.via?"via":"")+'">'+(s.p?'<button type="button" class="chip" data-go="'+esc(s.p)+'">'+esc(s.n)+'</button>':'<span class="chip">'+esc(s.n)+'</span>')+
+        ' '+(s.v||s.r?'<span class="refs">'+refLink(s)+'</span>':s.via?'<span class="small">on the way</span>':'')+'</li>'}).join("")+'</ol>';
+    if(r.refs&&r.refs.length) h+='<h3>Read</h3><div class="refs">'+r.refs.map(function(c){
+      if(typeof c!=="string") return refLink(c);           // a passage of a Greek or Latin work
+      var u=verseUrl(c.split(".").length===2?c+".1":c); return '<a href="#" data-app="'+u[1]+'" data-u="'+esc(u[0])+'">'+esc(refLabel({v:c}))+'</a>'}).join("")+'</div>';
+    h+='<p class="small">Dashed: by sea. Faint dots: places on the way that the text doesn’t name. Routes drawn by hand from the texts.</p>';
+    $("sBody").innerHTML=h; $("sheet").hidden=false;
+    $("sBody").querySelector('[data-rt="keep"]').onclick=function(){setRoutes([id],!(S.journeys.indexOf(id)>=0)); openRoute(id)};
+    $("sBody").querySelector('[data-rt="fit"]').onclick=function(){openRoute(id,true)};
+    $("sBody").querySelector('[data-rt="year"]').onclick=function(){setYear(r.year)};
+    setHash("journey="+encodeURIComponent(id));
+  });
+}
+function clearTempRoutes(){if(Object.keys(tempRoutes).length){tempRoutes={}; syncRoutes()}}
+function routesForRef(ref){                                // the routes that go with a chapter (ref=Acts.16)
+  var p=String(ref).replace(/[ :]/g,".").split("."), ch=p[0]+"."+p[1];
+  return journeys().then(function(){return JR.filter(function(r){return (r.refs||[]).some(function(x){return typeof x==="string"&&x===ch})})});
+}
+function buildJourneys(){
+  journeys().then(function(){
+    $("journeys").innerHTML=JGROUPS.map(function(g){
+      var rs=JR.filter(function(r){return r.g===g.id});
+      return '<div class="jg"><div class="jgh"><label class="chk"><input type="checkbox" data-g="'+esc(g.id)+'"> '+esc(g.t)+'</label>'+
+        '<button type="button" class="ib go" data-fold aria-expanded="false" aria-label="List '+esc(g.t)+'">▸</button></div><div class="jgb" hidden>'+
+        rs.map(function(r){return '<div class="jr"><label class="chk"><input type="checkbox" data-r="'+esc(r.id)+'"> <span class="sw" style="background:'+r.col+'"></span> '+esc(r.t)+'</label>'+
+          '<button type="button" class="ib go" data-open="'+esc(r.id)+'" title="Show this route" aria-label="Show '+esc(r.t)+'">›</button></div>'}).join("")+'</div></div>';
+    }).join("");
+    syncRoutes();
+  });
+  $("journeys").addEventListener("change",function(e){
+    var t=e.target;
+    if(t.dataset.g) setRoutes(JR.filter(function(r){return r.g===t.dataset.g}).map(function(r){return r.id}),t.checked);
+    if(t.dataset.r) setRoutes([t.dataset.r],t.checked);
+  });
+  $("journeys").addEventListener("click",function(e){
+    var o=e.target.closest("[data-open]"); if(o){$("panel").hidden=true; openRoute(o.dataset.open,true); return}
+    var f=e.target.closest("[data-fold]"); if(f){var b=f.parentNode.nextSibling; b.hidden=!b.hidden; f.textContent=b.hidden?"▸":"▾"; f.setAttribute("aria-expanded",String(!b.hidden))}
+  });
+}
+
 // ---- time ----
 function syncTime(){
   $("allTime").checked=S.allTime; $("year").disabled=S.allTime; $("year").value=S.year;
@@ -431,11 +559,11 @@ $("regions").addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b) return;
   var g=REGIONS.filter(function(x){return x[0]===b.dataset.r})[0];
   clearFocus();
-  if(g[0]==="pauline"){S.onlyBible=true; $("onlyBible").checked=true; save()}
+  if(g[0]==="pauline"){S.onlyBible=true; $("onlyBible").checked=true; save(); journeys().then(function(){setRoutes(JR.filter(function(r){return r.g==="paul"}).map(function(r){return r.id}),true)})}
   map.fitBounds(g[2]);
 });
 $("menuBtn").addEventListener("click",function(){$("panel").hidden=!$("panel").hidden});
-document.addEventListener("click",function(e){var c=e.target.closest("[data-close]"); if(c){$(c.dataset.close).hidden=true; if(c.dataset.close==="sheet"){unselect(); setHash("")}}});
+document.addEventListener("click",function(e){var c=e.target.closest("[data-close]"); if(c){$(c.dataset.close).hidden=true; if(c.dataset.close==="sheet"){unselect(); clearTempRoutes(); setHash("")}}});
 map.on("click",function(){$("panel").hidden=true; showHits(null)});
 
 // ---- start ----
@@ -444,7 +572,7 @@ Promise.all([fetch("data/places.json").then(function(r){return r.json()}),fetch(
 .then(function(a){
   P=a[0].p; GROUPS=a[0].groups; REFS=a[1]; LAYERS=a[2].layers;
   P.forEach(function(r){BYID[r[0]]=r});
-  buildPanel(); setBase(S.base); syncTime(); syncAreas(); syncLines(); draw();
+  buildPanel(); setBase(S.base); syncTime(); syncAreas(); syncLines(); syncRoutes(); draw();
   if(location.hash.length>1) route(location.hash);
   if(pendingRoute){var u=pendingRoute; pendingRoute=null; route(u)}
   if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App){
@@ -452,7 +580,7 @@ Promise.all([fetch("data/places.json").then(function(r){return r.json()}),fetch(
     A.addListener("appUrlOpen",function(d){route(d.url)});
     if(A.getLaunchUrl) A.getLaunchUrl().then(function(d){if(d&&d.url) route(d.url)}).catch(function(){});
     A.addListener("backButton",function(){
-      if(!$("hits").hidden) showHits(null); else if(!$("sheet").hidden){$("sheet").hidden=true; unselect(); clearFocus()} else if(!$("panel").hidden) $("panel").hidden=true; else A.exitApp();
+      if(!$("hits").hidden) showHits(null); else if(!$("sheet").hidden){$("sheet").hidden=true; unselect(); clearFocus(); clearTempRoutes()} else if(!$("panel").hidden) $("panel").hidden=true; else A.exitApp();
     });
   }
 }).catch(function(e){toast("Couldn't load the places: "+e,6000)});
