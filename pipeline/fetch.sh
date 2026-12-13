@@ -16,3 +16,6 @@ get https://github.com/isawnyu/pleiades.datasets pleiades.datasets /data/gis/ /d
 get https://github.com/AWMC/geodata geodata /Cultural-Data/
 get https://github.com/openbibleinfo/Bible-Geocoding-Data Bible-Geocoding-Data /data/ancient.jsonl
 get https://github.com/nvkelso/natural-earth-vector natural-earth-vector /geojson/ne_50m_land.geojson /geojson/ne_50m_lakes.geojson /geojson/ne_50m_rivers_lake_centerlines.geojson
+get https://github.com/BibleAquifer/AquiferOpenBibleDictionary AquiferOpenBibleDictionary /eng/json/
+get https://github.com/BibleAquifer/ACAI ACAI /places/json/
+get https://github.com/PerseusDL/canonical-pdlrefwk canonical-pdlrefwk /data/viaf88890045/002/
