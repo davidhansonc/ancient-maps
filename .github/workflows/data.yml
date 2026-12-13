@@ -19,6 +19,7 @@ jobs:
       - run: |
           python3 pipeline/build.py --src corpora
           python3 pipeline/basemap.py --ne corpora/natural-earth-vector/geojson
+          python3 pipeline/journeys.py
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
