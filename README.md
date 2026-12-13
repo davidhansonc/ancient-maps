@@ -19,6 +19,10 @@ It goes with the three reading apps: Greek Bible, Greek Reader and ANE Reader.
   length, dates, the verses or passages, and how we know (the sources and how they are dated). A key on the map shows
   the colours of the journeys that are on. Bible references open in Greek Bible, Greek texts in Greek Reader, and
   Caesar's Latin on Perseus (none of the apps has it).
+- **Dictionary articles** when you tap a place: the Tyndale Open Bible Dictionary's article on about 780 Bible places
+  (from the Aquifer Open Bible Dictionary), and William Smith's *Dictionary of Greek and Roman Geography* (1854, from
+  Perseus) on about 2,900 places from Spain to Persia. Verses in them open in Greek Bible or ANE Reader, Greek authors
+  in Greek Reader, Latin ones on Perseus.
 - A **time bar** (3000 BC to AD 640) that shows the places attested in a year, and can switch the empire shown with it.
 - Base maps: AWMC's ancient-world tiles, the Digital Atlas of the Roman Empire, OpenTopoMap, or a plain map drawn
   from Natural Earth that works offline.
@@ -60,10 +64,12 @@ app/                the app: index.html, app.js, app.css, Leaflet, and data/
   data/layers/      AWMC lines and areas, simplified
   data/basemap.json Natural Earth land, lakes, rivers
   data/journeys.json the journeys (from pipeline/journeys.py)
+  data/a/NN.json    dictionary articles by place (Tyndale, Smith), same 64 shards as d/
 pipeline/
   fetch.sh          clone the sources into corpora/
   build.py          corpora -> app/data
   basemap.py        Natural Earth -> app/data/basemap.json
+  articles.py       Tyndale (Aquifer) and Smith (Perseus) articles -> app/data/a/, matched to the places
   journeys.py       the journeys, by hand: stops, verses and bends -> app/data/journeys.json (voyages routed by sea)
   inputs/           greek-bible-places.json (Greek names and Septuagint verses, from the Greek Bible app),
                     eng_heb.tsv (English -> Hebrew verse numbers, from TVTMS)
@@ -72,7 +78,7 @@ mac/                the Mac app: Electron around app/ (main.js, preload.js); res
 .github/workflows/  android.yml (APK -> release "apk"), mac.yml (.dmg -> release "mac"), data.yml (monthly data rebuild)
 ```
 
-To rebuild the data: `pipeline/fetch.sh && python3 pipeline/build.py && python3 pipeline/basemap.py --ne corpora/natural-earth-vector/geojson`.
+To rebuild the data: `pipeline/fetch.sh && python3 pipeline/build.py && python3 pipeline/basemap.py --ne corpora/natural-earth-vector/geojson && python3 pipeline/articles.py`.
 To try it in a browser: `cd app && python3 -m http.server`, then open http://localhost:8000.
 
 See `LICENSES/DATA.md` for the sources and their licenses.

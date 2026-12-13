@@ -82,3 +82,11 @@ ol.stops .refs{display:inline-flex;margin:0}
 .rkey .kd{display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid var(--fg);background:#fff;vertical-align:middle;margin-right:4px}
 .rkey .kd.via{width:6px;height:6px;border-width:1px;background:var(--muted);margin-left:8px}
 @media (max-width:640px){.rkey{max-width:180px;font-size:12px}}
+/* dictionary articles on the place sheet */
+.art{line-height:1.45}
+.art p{margin:.45em 0}
+.art h4{font-size:.95em;margin:.9em 0 .3em}
+.art ul{padding-left:1.2em}
+.art.clip{max-height:11.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.art a,.art a:visited{color:var(--accent)}
+.more{border:0;background:none;color:var(--accent);padding:4px 0;cursor:pointer;font:inherit;font-size:.9em}

@@ -51,7 +51,7 @@ var linePane=map.createPane("amlines"); linePane.style.zIndex=360;
 var canvas=L.canvas({padding:.3,tolerance:6});
 if(S.view) map.setView([S.view[0],S.view[1]],S.view[2]); else map.fitBounds(REGIONS[0][2]);
 
-var P=null, COLS=null, BYID={}, REFS=null, DET={}, LAYERS=[], AREAS={}, LINES={}, tiles=null;
+var P=null, COLS=null, BYID={}, REFS=null, DET={}, ART={}, LAYERS=[], AREAS={}, LINES={}, tiles=null;
 
 // ---- offline base (Natural Earth, public domain): land, lakes and rivers drawn under the tiles ----
 fetch("data/basemap.json").then(function(r){return r.json()}).then(function(B){
@@ -164,6 +164,27 @@ function details(id){
   return DET[s].then(function(d){return d[id]||{}});
 }
 
+function articles(id){                                     // dictionary articles (pipeline/articles.py), same shards
+  var s=shard(id);
+  if(!ART[s]) ART[s]=fetch("data/a/"+s+".json").then(function(r){return r.ok?r.json():{}}).catch(function(){return {}});
+  return ART[s].then(function(d){return d[id]||{}});
+}
+function artHtml(a,name,src,link){
+  return '<h3>'+name+(a.h?' · '+esc(a.h):'')+'</h3><div class="art clip">'+a.x+'</div>'+
+    '<button type="button" class="more">Read the whole article</button><p class="small">'+src+(link?' · '+link:'')+'</p>';
+}
+function articlesHtml(a){
+  var h="";
+  if(a.t) h+=artHtml(a.t,"Tyndale Bible Dictionary",'Tyndale Open Bible Dictionary © 2023 Tyndale House Publishers, as adapted in the '+
+    '<a href="https://github.com/BibleAquifer/AquiferOpenBibleDictionary" target="_blank" rel="noopener">Aquifer Open Bible Dictionary</a> (CC BY-SA 4.0)');
+  (a.s||[]).forEach(function(x){
+    h+=artHtml(x,"Smith’s Dictionary of Greek and Roman Geography",'William Smith (1854), from the '+
+      '<a href="https://github.com/PerseusDL/canonical-pdlrefwk" target="_blank" rel="noopener">Perseus Digital Library</a> (CC BY-SA 4.0)',
+      '<a href="http://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.04.0064:entry='+encodeURIComponent(x.id)+'" target="_blank" rel="noopener">on Perseus</a>');
+  });
+  return h;
+}
+
 function openApp(url,name){
   if(window.AMNative){if(!AMNative.openUrl(url)) toast(name+" isn't installed on this Mac. Its Mac app is the .dmg on the app's GitHub \"app\" release.",5000); return}   // Mac app (mac/)
   if(!NATIVE){toast(name+" opens from the Android or Mac app.",3500); return}
@@ -188,18 +209,16 @@ function openPlace(id,fly){
   var r=BYID[id]; if(!r) return;
   hilite.clearLayers(); sel=id;
   L.circleMarker([r[2],r[3]],{radius:11,color:"#8a3b12",weight:2.5,fill:false,interactive:false}).addTo(hilite);
-  if(fly){
-    var z=Math.max(map.getZoom(),r[4]===1?6:10), w=sheetW();   // close enough to tell a village from the city next to it
-    map.setView(w?map.unproject(map.project([r[2],r[3]],z).add([w/2,0]),z):[r[2],r[3]],z);
-  }
+  if(fly) centerOn([r[2],r[3]],Math.max(map.getZoom(),r[4]===1?6:10));   // close enough to tell a village from the city next to it
   draw();
   var tn=timeName(r);
   $("sTitle").textContent=tn?tn+" ("+r[1]+")":r[1];
   $("sBody").innerHTML='<p class="muted">Loading…</p>';
   $("sheet").hidden=false;
   setHash("place="+encodeURIComponent(id));
-  details(id).then(function(d){
-    var h="", nm=[];
+  Promise.all([details(id),articles(id)]).then(function(x){
+    if(sel!==id) return;                                   // another place was opened meanwhile
+    var d=x[0], h="", nm=[];
     if(r[9]) nm.push('<span lang="grc">'+esc(r[9])+'</span>');
     if(r[10]) nm.push('<span lang="la"><i>'+esc(r[10])+'</i></span>');
     if(r[11]) nm.push('<span lang="he" dir="rtl">'+esc(r[11])+'</span>');
@@ -211,6 +230,7 @@ function openPlace(id,fly){
     if(d.pr==="rough") meta.push("location approximate");
     if(meta.length) h+='<p class="muted">'+meta.join(" · ")+'</p>';
     if(d.d) h+="<p>"+esc(d.d)+"</p>";
+    h+=articlesHtml(x[1]);
     if(d.b&&d.b.osis&&d.b.osis.length){
       var B=d.b, hebL=B.heb||[];
       h+='<h3>In the Bible'+(B.g?' · <span lang="grc">'+esc(B.g)+'</span>':'')+'</h3>';
@@ -253,10 +273,15 @@ function openPlace(id,fly){
       :'<a href="https://pleiades.stoa.org/places/'+esc(id)+'" target="_blank" rel="noopener">Pleiades '+esc(id)+'</a>';
     h+='<p class="small">'+src+' · '+r[2].toFixed(3)+', '+r[3].toFixed(3)+'</p>';
     $("sBody").innerHTML=h;
+    [].forEach.call($("sBody").querySelectorAll(".art.clip"),function(el){   // short articles need no "Read the whole article"
+      if(el.scrollHeight<=el.clientHeight+24){el.classList.remove("clip"); el.nextElementSibling.hidden=true}
+    });
   });
 }
 $("sBody").addEventListener("click",function(e){
-  var g=e.target.closest("[data-go]"); if(g){openPlace(g.dataset.go,true); return}
+  var m=e.target.closest(".more"); if(m){var a=m.previousElementSibling; a.classList.toggle("clip"); m.textContent=a.classList.contains("clip")?"Read the whole article":"Show less"; if(a.classList.contains("clip")) a.scrollIntoView({block:"nearest"}); return}
+  var v=e.target.closest("[data-osis]"); if(v){e.preventDefault(); var u=verseUrl(v.dataset.osis,v.dataset.heb); openApp(u[0],u[1]); return}
+  var g=e.target.closest("[data-go]"); if(g){e.preventDefault(); openPlace(g.dataset.go,true); return}
   var b=e.target.closest("[data-ba]"); if(b){bibleApp=b.dataset.ba; localStorage.setItem("am-bible-app",bibleApp); var cur=/place=([^&]+)/.exec(location.hash); if(cur) openPlace(decodeURIComponent(cur[1]))}
 });
 function nearby(r,n){
@@ -295,7 +320,18 @@ $("hits").addEventListener("click",function(e){var b=e.target.closest("button[da
 
 // ---- a passage's places (from another app: ref=Acts.17 or w=tlg0099.tlg001&r=17.3) ----
 function sheetW(){return window.innerWidth>640?Math.min(440,window.innerWidth):0}
-function fitPad(o){var w=sheetW(); return Object.assign(o||{},w?{paddingBottomRight:[w,0],paddingTopLeft:[10,90]}:{paddingBottomRight:[0,window.innerHeight*.55],paddingTopLeft:[10,90]})}
+function sheetH(){return window.innerWidth>640?0:Math.round(window.innerHeight*.62)}   // the sheet's max-height on a phone (app.css)
+function topH(){                                           // the search bar and region chips over the top of the map
+  var t=0; ["bar","regions"].forEach(function(k){var el=$(k); if(el&&el.offsetParent!==null){var b=el.getBoundingClientRect(); if(b.top<window.innerHeight/3) t=Math.max(t,b.bottom)}});
+  return t||90;
+}
+function centerOn(ll,z){                                   // put a place in the middle of the part of the map the sheet doesn't cover
+  map.invalidateSize(false);
+  var sz=map.getSize(), w=sheetW(), h=sheetH(), t=Math.min(topH(),sz.y/3);
+  var vx=(sz.x-w)/2, vy=(t+sz.y-h)/2;                       // the middle of what can be seen
+  map.setView(map.unproject(map.project(ll,z).add([sz.x/2-vx,sz.y/2-vy]),z),z,{animate:false});
+}
+function fitPad(o){var w=sheetW(); return Object.assign(o||{},w?{paddingBottomRight:[w,0],paddingTopLeft:[10,topH()]}:{paddingBottomRight:[0,sheetH()],paddingTopLeft:[10,topH()]})}
 function clearFocus(){if(focus){focus=null; draw()}}
 function showSet(ids,title){
   ids=ids.filter(function(i){return BYID[i]});
