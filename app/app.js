@@ -34,7 +34,7 @@ var REGIONS=[
   ["egypt","Egypt",[[22,25],[32,35]]],["holyland","Holy Land",[[29.5,33.8],[33.5,36.9]]],["asia","Asia Minor",[[35.5,25.5],[42.5,45]]],
   ["greece","Greece",[[34.8,19.3],[41.8,28.5]]],["italy","Italy",[[36.5,6.5],[47,18.8]]],["rome","Rome",[[41.75,12.3],[42.05,12.7]]],
   ["gaul","Gaul",[[42.3,-5],[51.5,8.5]]],["spain","Hispania",[[35.8,-9.8],[43.9,3.5]]],["britain","Britain",[[49.8,-6],[56,2]]],
-  ["africa","Africa",[[29,-1],[37.6,25]]],["pauline","Paul's journeys",[[30.5,12],[42,37]]]
+  ["africa","Africa",[[29,-1],[37.6,25]]]
 ];
 var GCOL=["#8a3b12","#5b4a8a","#2c6e9b","#6b7a2d","#b0602a","#7a2a2a","#6f675c"];
 var PERIODS=[["Bronze Age",-1800],["Exodus–Judges",-1200],["Kingdom of Israel",-950],["Assyria",-700],["Babylon & exile",-586],
@@ -639,7 +639,6 @@ $("regions").addEventListener("click",function(e){
   var b=e.target.closest("button"); if(!b) return;
   var g=REGIONS.filter(function(x){return x[0]===b.dataset.r})[0];
   clearFocus();
-  if(g[0]==="pauline"){S.onlyBible=true; $("onlyBible").checked=true; save(); journeys().then(function(){setRoutes(JR.filter(function(r){return r.g==="paul"}).map(function(r){return r.id}),true)})}
   map.fitBounds(g[2]);
 });
 $("menuBtn").addEventListener("click",function(){$("panel").hidden=!$("panel").hidden});
