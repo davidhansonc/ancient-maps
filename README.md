@@ -15,7 +15,10 @@ It goes with the three reading apps: Greek Bible, Greek Reader and ANE Reader.
   (seven episodes), Abraham, Jacob, the Exodus, David fleeing Saul, Elijah, Jonah, the exile and the return, Philip and
   Peter; and, from the Greek and Latin historians, Xenophon's march of the Ten Thousand, Herodotus, Alexander, Hannibal
   and Caesar in Gaul. A route lists its stops with the verse or passage for each, which opens in the reading apps.
-  Voyages are drawn round the coasts.
+  Voyages are drawn round the coasts. Tapping a stretch of a line opens that leg: from and to, by land or sea, its
+  length, dates, the verses or passages, and how we know (the sources and how they are dated). A key on the map shows
+  the colours of the journeys that are on. Bible references open in Greek Bible, Greek texts in Greek Reader, and
+  Caesar's Latin on Perseus (none of the apps has it).
 - A **time bar** (3000 BC to AD 640) that shows the places attested in a year, and can switch the empire shown with it.
 - Base maps: AWMC's ancient-world tiles, the Digital Atlas of the Roman Empire, OpenTopoMap, or a plain map drawn
   from Natural Earth that works offline.
@@ -42,7 +45,7 @@ The other apps open the map with `ancientmaps://open?...` (in a browser, the sam
 | `q=Ephesus` | a place by name, in English, Greek, Latin or Hebrew |
 | `ref=Acts.17` or `ref=Acts.17.22` | the places named in a Bible chapter or verse (English numbering) |
 | `w=tlg0525.tlg001&r=1.1` | the places cited in a passage of a Greek or Latin work |
-| `journey=paul2` | a journey (ids in `app/data/journeys.json`: `paul0`–`paul4`, `jesus1`–`jesus7`, `abraham`, `exodus`, `alexander` ...) |
+| `journey=paul2` (`&leg=3`) | a journey, or one leg of it (ids in `app/data/journeys.json`: `paul0`–`paul4`, `jesus1`–`jesus7`, `abraham`, `exodus`, `alexander` ...) |
 | `ll=37.97,23.72,10`, `year=-586`, `region=gaul` | a view, a year, a region |
 
 A `ref=` link for a chapter that a journey covers (Acts 16, Mark 7, Genesis 12 ...) also draws that journey.

@@ -6,7 +6,7 @@
      Greek Reader  greekreader://cite?w=tlg0099.tlg001&r=17.3.8
    Links in (the same parameters work after # in a browser, or in ancientmaps://open?...):
      place=<Pleiades id | ob:OpenBible id>   q=<name>   ref=<OSIS chapter or verse, e.g. Acts.17 or Acts.17.22>
-     journey=<route id, e.g. paul2 or jesus4: a journey from data/journeys.json, drawn and listed>
+     journey=<route id, e.g. paul2 or jesus4: a journey from data/journeys.json, drawn and listed>[&leg=<n, from 1>]
      at=<OSIS verse>  (with place: the verse the place was read in; the time bar moves to that book's time)
      w=<work, e.g. tlg0099.tlg001>&r=<passage, e.g. 17.3>   ll=<lat>,<lon>[,<zoom>]   year=<-586 | 30>   region=<key> */
 (function(){
@@ -360,6 +360,7 @@ function route(url){
   if(o.ll){var c=o.ll.split(",").map(Number); if(c.length>=2&&!isNaN(c[0])) map.setView([c[0],c[1]],c[2]||8)}
   if(o.place&&!BYID[o.place]&&/^ob:/.test(o.place)&&REFS.ob) o.place=REFS.ob[o.place.slice(3)]||o.place;   // a Bible place joined to Pleiades
   if(o.place&&BYID[o.place]){if(!o.year) placeYear(o.place,o.at); return openPlace(o.place,true)}
+  if(o.journey&&o.leg) return openLeg(o.journey,(+o.leg||1)-1);
   if(o.journey) return openRoute(o.journey,true);
   if(o.ref){                                               // a chapter's places, and the journey it is part of
     if(!o.year) setYear(eraOf(o.ref));
@@ -422,7 +423,7 @@ function syncLines(){
 // ---- journeys: Paul, Jesus and others, drawn from data/journeys.json (pipeline/journeys.py) ----
 var JR=null, JBY={}, JGROUPS=[], routeLayers={}, tempRoutes={};
 var routePane=map.createPane("amroutes"); routePane.style.zIndex=380;
-var routeCanvas=L.canvas({pane:"amroutes",padding:.3,tolerance:5});
+var routeCanvas=L.canvas({pane:"amroutes",padding:.3,tolerance:9});   // easy to tap
 var arrows=L.layerGroup().addTo(map), routesOn=L.layerGroup().addTo(map);
 function journeys(){
   if(!journeys.p) journeys.p=fetch("data/journeys.json").then(function(r){return r.json()}).then(function(j){
@@ -433,11 +434,32 @@ function refLabel(s){
   if(s.v){var p=s.v.split("."); return shortBook(p[0])+" "+p[1]+(p[2]?":"+p[2]:"")}
   return s.r?(s.l||"")+" "+s.r:"";
 }
-function refLink(s){                                       // a stop's verse or passage, opening in the reading apps
-  if(s.v){var u=verseUrl(s.v); return '<a href="#" data-app="'+u[1]+'" data-u="'+esc(u[0])+'">'+esc(refLabel(s))+'</a>'}
-  if(s.w&&/^tlg/.test(s.w)) return '<a href="#" data-app="Greek Reader" data-u="'+esc("greekreader://cite?w="+s.w+"&r="+encodeURIComponent(s.r)+"&l="+encodeURIComponent(workName(s.w)+" "+s.r))+'">'+esc(refLabel(s))+'</a>';
-  if(s.w) return '<a href="https://scaife.perseus.org/reader/urn:cts:latinLit:'+esc(s.w)+':'+esc(s.r)+'/" target="_blank" rel="noopener">'+esc(refLabel(s))+'</a>';
+// A journey's verses and passages open in the reading apps: the Bible in Greek Bible, Greek texts in Greek Reader
+// (ANE Reader has neither first). Caesar's Latin is in none of them, so it opens on Perseus.
+function bibleLink(osis,label){return '<a href="#" data-app="Greek Bible" data-u="'+esc("greekbible://open?ref="+encodeURIComponent(osis))+'">'+label+'</a>'}
+function refLink(s,label){
+  label=label||esc(refLabel(s));
+  if(s.v) return bibleLink(s.v,label);
+  if(s.w&&/^tlg/.test(s.w)) return '<a href="#" data-app="Greek Reader" data-u="'+esc("greekreader://cite?w="+s.w+"&r="+encodeURIComponent(s.r)+"&l="+encodeURIComponent(workName(s.w)+" "+s.r))+'">'+label+'</a>';
+  if(s.w) return '<a href="https://scaife.perseus.org/reader/urn:cts:latinLit:'+esc(s.w)+':'+esc(s.r)+'/" target="_blank" rel="noopener">'+label+'</a>';
   return "";
+}
+// The references in a note ("Acts 18:11", "(18:12)", "Gal 1:18", or "(3.56)" in a route from a Greek work) made tappable.
+var BOOKRE=null, BOOKOF={};
+function linkRefs(text,r){
+  if(!BOOKRE){
+    Object.keys(BOOKS).forEach(function(k){BOOKOF[BOOKS[k]]=k; BOOKOF[shortBook(k)]=k; BOOKOF[k]=k});
+    BOOKRE=new RegExp("\\b("+Object.keys(BOOKOF).sort(function(a,b){return b.length-a.length}).map(function(n){return n.replace(/ /g,"\\s")}).join("|")+")\\s(\\d+)(?::(\\d+)(?:[–-]\\d+(?![:\\d]))?)?|(\\d+):(\\d+)(?:[–-]\\d+(?![:\\d]))?|\\((\\d+\\.\\d+(?:\\.\\d+)?)(?:[–-][\\d.]+)?\\)","g");
+  }
+  var book=null, w=null;
+  (r.stops||[]).some(function(s){if(s.w){w=s; return true}});
+  (r.refs||[]).some(function(c){if(typeof c==="string"){book=c.split(".")[0]; return true}});
+  return esc(text).replace(BOOKRE,function(m,b,ch,v,ch2,v2,pas){
+    if(b){book=BOOKOF[b.replace(/\s/g," ")]; return bibleLink(book+"."+ch+(v?"."+v:".1"),m)}
+    if(ch2) return book?bibleLink(book+"."+ch2+"."+v2,m):m;
+    if(pas&&w) return "("+refLink({w:w.w,l:w.l,r:pas},esc(pas))+")";
+    return m;
+  });
 }
 function routeLayer(r){
   if(routeLayers[r.id]) return routeLayers[r.id];
@@ -445,12 +467,14 @@ function routeLayer(r){
   r.legs.forEach(function(l){
     L.polyline(l.c,{renderer:routeCanvas,color:"#fff",weight:6,opacity:.75,interactive:false}).addTo(g);
     var pl=L.polyline(l.c,{renderer:routeCanvas,color:r.col,weight:3.2,opacity:.95,dashArray:l.sea?"7 6":null}).addTo(g);
-    pl.bindTooltip(esc(r.t),{sticky:true}); pl.on("click",function(e){L.DomEvent.stopPropagation(e); openRoute(r.id)});
+    var a=r.stops[l.i], b=r.stops[l.i+1];
+    pl.bindTooltip(esc(r.t)+(a&&b?"<br><small>"+esc(a.n)+" → "+esc(b.n)+"</small>":""),{sticky:true});
+    pl.on("click",function(e){L.DomEvent.stopPropagation(e); openLeg(r.id,l.i)});
   });
   r.stops.forEach(function(s,i){
     var m=L.circleMarker(s.ll,{renderer:routeCanvas,radius:s.via?3:4.5,color:r.col,weight:2,fillColor:s.via?r.col:"#fff",fillOpacity:s.via?.5:1});
     m.bindTooltip(esc(s.n)+(s.v||s.r?" · "+esc(refLabel(s)):s.via?" (on the way)":""),{direction:"top",offset:[0,-4]});
-    m.on("click",function(e){L.DomEvent.stopPropagation(e); openRoute(r.id)});
+    m.on("click",function(e){L.DomEvent.stopPropagation(e); openLeg(r.id,Math.max(0,Math.min(i-1,r.stops.length-2)))});
     m.addTo(g);
   });
   return routeLayers[r.id]=g;
@@ -460,7 +484,7 @@ function syncRoutes(){
   if(!JR){if(S.journeys.length||Object.keys(tempRoutes).length) journeys().then(syncRoutes); return}
   var want=shownRoutes();
   JR.forEach(function(r){var l=routeLayers[r.id], on=want.indexOf(r)>=0; if(on) routesOn.addLayer(routeLayer(r)); else if(l) routesOn.removeLayer(l)});
-  drawArrows();
+  drawArrows(); drawKey();
   [].forEach.call(document.querySelectorAll("#journeys input[data-r]"),function(i){i.checked=S.journeys.indexOf(i.dataset.r)>=0});
   [].forEach.call(document.querySelectorAll("#journeys input[data-g]"),function(i){
     var rs=JR.filter(function(r){return r.g===i.dataset.g}), n=rs.filter(function(r){return S.journeys.indexOf(r.id)>=0}).length;
@@ -496,16 +520,18 @@ function openRoute(id,fit){
     $("sTitle").textContent=r.t;
     var on=S.journeys.indexOf(id)>=0, seen={};
     var h='<p class="muted"><span class="sw" style="background:'+r.col+'"></span> '+esc(r.sub)+'</p>';
-    if(r.note) h+='<p class="small">'+esc(r.note)+'</p>';
+    if(r.how) h+='<p class="how"><b>How we know.</b> '+linkRefs(r.how,r)+'</p>';
+    if(r.note) h+='<p class="small">'+linkRefs(r.note,r)+'</p>';
     h+='<div class="apps"><button type="button" data-rt="keep" class="'+(on?"on":"")+'">'+(on?"On the map":"Keep on the map")+'</button>'+
       '<button type="button" data-rt="fit">Show the whole route</button><button type="button" data-rt="year">Map in '+esc(yr(r.year))+'</button></div>';
     h+='<ol class="stops">'+r.stops.map(function(s){
       return '<li class="'+(s.via?"via":"")+'">'+(s.p?'<button type="button" class="chip" data-go="'+esc(s.p)+'">'+esc(s.n)+'</button>':'<span class="chip">'+esc(s.n)+'</span>')+
-        ' '+(s.v||s.r?'<span class="refs">'+refLink(s)+'</span>':s.via?'<span class="small">on the way</span>':'')+'</li>'}).join("")+'</ol>';
+        ' '+(s.v||s.r?'<span class="refs">'+refLink(s)+'</span>':s.via?'<span class="small">on the way</span>':'')+
+        (s.d?'<div class="small sd">'+linkRefs(s.d,r)+'</div>':'')+'</li>'}).join("")+'</ol>';
     if(r.refs&&r.refs.length) h+='<h3>Read</h3><div class="refs">'+r.refs.map(function(c){
       if(typeof c!=="string") return refLink(c);           // a passage of a Greek or Latin work
-      var u=verseUrl(c.split(".").length===2?c+".1":c); return '<a href="#" data-app="'+u[1]+'" data-u="'+esc(u[0])+'">'+esc(refLabel({v:c}))+'</a>'}).join("")+'</div>';
-    h+='<p class="small">Dashed: by sea. Faint dots: places on the way that the text doesn’t name. Routes drawn by hand from the texts.</p>';
+      return bibleLink(c.split(".").length===2?c+".1":c,esc(refLabel({v:c})))}).join("")+'</div>';
+    h+='<p class="small">Tap a stretch of the line for that leg. Dashed: by sea. Faint dots: places on the way that the text doesn’t name. Routes drawn by hand from the texts.</p>';
     $("sBody").innerHTML=h; $("sheet").hidden=false;
     $("sBody").querySelector('[data-rt="keep"]').onclick=function(){setRoutes([id],!(S.journeys.indexOf(id)>=0)); openRoute(id)};
     $("sBody").querySelector('[data-rt="fit"]').onclick=function(){openRoute(id,true)};
@@ -513,6 +539,60 @@ function openRoute(id,fit){
     setHash("journey="+encodeURIComponent(id));
   });
 }
+function legKm(r,i){                                       // the length of a leg, along the line drawn
+  var m=0; r.legs.forEach(function(l){if(l.i===i) for(var k=1;k<l.c.length;k++) m+=map.distance(l.c[k-1],l.c[k])}); return m/1000;
+}
+function openLeg(id,i){
+  journeys().then(function(){
+    var r=JBY[id]; if(!r) return; i=Math.max(0,Math.min(i,r.stops.length-2));
+    var a=r.stops[i], b=r.stops[i+1], legs=r.legs.filter(function(l){return l.i===i});
+    if(S.journeys.indexOf(id)<0) tempRoutes[id]=1;
+    syncRoutes(); hilite.clearLayers(); sel=null;
+    var lb=L.latLngBounds([]);
+    legs.forEach(function(l){L.polyline(l.c,{color:"#000",weight:9,opacity:.18,interactive:false}).addTo(hilite); l.c.forEach(function(c){lb.extend(c)})});
+    if(!map.getBounds().contains(lb)) map.fitBounds(lb.pad(.3),fitPad({maxZoom:10}));     // a leg opened from Previous / Next or a link
+    var sea=legs.some(function(l){return l.sea}), land=legs.some(function(l){return !l.sea}), km=legKm(r,i);
+    $("sTitle").textContent=a.n+" → "+b.n;
+    var h='<p class="muted"><span class="sw" style="background:'+r.col+'"></span> <button type="button" class="linkish" data-rt="route">'+esc(r.t)+'</button> · leg '+(i+1)+' of '+(r.stops.length-1)+'</p>';
+    h+='<p>'+(sea&&land?"By land and sea":sea?(r.g==="jesus"?"By boat":"By sea"):"By land")+', about '+(km<20?Math.round(km):Math.round(km/10)*10)+' km along the line drawn.</p>';
+    function place(s,role){
+      return '<div class="legend-stop"><b>'+role+'</b> '+(s.p?'<button type="button" class="chip" data-go="'+esc(s.p)+'">'+esc(s.n)+'</button>':'<span class="chip">'+esc(s.n)+'</span>')+
+        ' '+(s.v||s.r?'<span class="refs">'+refLink(s)+'</span>':'<span class="small">not named in the text</span>')+
+        (s.d?'<div class="small sd">'+linkRefs(s.d,r)+'</div>':'')+'</div>';
+    }
+    h+=place(a,"From")+place(b,"To");
+    h+='<h3>How we know</h3><p>';
+    if(!a.via&&!b.via) h+='Both places are named in the text'+(a.v||a.r?', at '+refLink(a):'')+((b.v||b.r)&&refLabel(b)!==refLabel(a)?' and '+refLink(b):'')+'. ';
+    else h+=[a,b].filter(function(s){return s.via}).map(function(s){return esc(s.n)}).join(" and ")+' '+(a.via&&b.via?'are':'is')+' not named in the text: the route passes '+(a.via&&b.via?'them':'it')+' on the usual reading. ';
+    h+=(sea?'The course is drawn as the shortest way by sea, round the coasts':'The way between them is drawn as a straight line')+'; the text doesn’t give the exact '+(sea?'course':'road')+'.</p>';
+    if(r.how) h+='<p class="how">'+linkRefs(r.how,r)+'</p>';
+    if(r.note) h+='<p class="small">'+linkRefs(r.note,r)+'</p>';
+    h+='<p class="muted">'+esc(r.sub)+'</p>';
+    h+='<div class="apps">'+(i>0?'<button type="button" data-rt="prev">‹ Previous leg</button>':'')+(i<r.stops.length-2?'<button type="button" data-rt="next">Next leg ›</button>':'')+
+      '<button type="button" data-rt="route">The whole route</button></div>';
+    $("sBody").innerHTML=h; $("sheet").hidden=false;
+    [].forEach.call($("sBody").querySelectorAll('[data-rt="route"]'),function(x){x.onclick=function(){openRoute(id)}});
+    var pv=$("sBody").querySelector('[data-rt="prev"]'), nx=$("sBody").querySelector('[data-rt="next"]');
+    if(pv) pv.onclick=function(){openLeg(id,i-1)}; if(nx) nx.onclick=function(){openLeg(id,i+1)};
+    setHash("journey="+encodeURIComponent(id)+"&leg="+(i+1));
+  });
+}
+// ---- the key: the journeys on the map, by colour, and what the lines mean ----
+var keyCtl=L.control({position:"topleft"});   // the place sheet covers the right
+keyCtl.onAdd=function(){var d=L.DomUtil.create("div","rkey"); d.id="rkey"; d.hidden=true; L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d};
+keyCtl.addTo(map);
+var keyOpen=localStorage.getItem("am-key")!=="0";
+function drawKey(){
+  var el=$("rkey"), rs=shownRoutes(); el.hidden=!rs.length; if(!rs.length) return;
+  el.innerHTML='<button type="button" class="kh" data-key>Key '+(keyOpen?"▾":"▸")+'</button>'+(keyOpen?
+    '<div class="kb">'+rs.map(function(r){return '<button type="button" class="kr" data-kr="'+esc(r.id)+'"><span class="kl" style="background:'+r.col+'"></span>'+esc(r.t)+'</button>'}).join("")+
+    '<div class="ks"><span class="kl"></span>by land <span class="kl dash"></span>by sea</div>'+
+    '<div class="ks"><span class="kd"></span>named in the text <span class="kd via"></span>on the way</div></div>':'');
+}
+document.addEventListener("click",function(e){
+  var k=e.target.closest&&e.target.closest("#rkey [data-key]"); if(k){keyOpen=!keyOpen; localStorage.setItem("am-key",keyOpen?"1":"0"); drawKey(); return}
+  var kr=e.target.closest&&e.target.closest("#rkey [data-kr]"); if(kr) openRoute(kr.dataset.kr,true);
+});
 function clearTempRoutes(){if(Object.keys(tempRoutes).length){tempRoutes={}; syncRoutes()}}
 function routesForRef(ref){                                // the routes that go with a chapter (ref=Acts.16)
   var p=String(ref).replace(/[ :]/g,".").split("."), ch=p[0]+"."+p[1];

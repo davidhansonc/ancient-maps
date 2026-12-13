@@ -120,7 +120,7 @@ JESUS = [
      "refs": ["John.2", "John.3", "John.4", "Luke.4"],
      "path": [S(CAPERNAUM, "John.2.12"), S(JERUSALEM, "John.2.13"), S("678003", "John.3.23"), S("ob:a27b472", "John.4.5"),
               S(CANA, "John.4.46"), S(NAZARETH, "Luke.4.16"), S(CAPERNAUM, "Luke.4.31")]},
-    {"id": "jesus4", "t": "Around Galilee", "sub": "Mark 1–6, Luke 7–8 · c. AD 28–29", "year": 28, "col": "#b03a2e",
+    {"id": "jesus4", "t": "Around Galilee", "sub": "Mark 1–6, Luke 7–8 · c. AD 28–29", "year": 28, "col": "#689f38",
      "refs": ["Mark.1", "Mark.2", "Mark.4", "Mark.5", "Mark.6", "Luke.7", "Luke.8", "Matt.11"],
      "note": "The Gospels tell these in different orders; this is one usual reading.",
      "path": [S(CAPERNAUM, "Mark.1.21"), S("678091", "Matt.11.21"), S(CAPERNAUM, "Mark.2.1"), S("ob:aee679c", "Luke.7.11"),
@@ -239,7 +239,7 @@ OT = [
               S(None, "Gen.12.10", n="Egypt", ll=EGYPT), W(31.05, 33.2), S(BETHEL, "Gen.13.3"), S("ob:aeb9e97", "Gen.13.18"),
               S("687907", "Gen.20.1"), S(BEERSHEBA, "Gen.21.31"), S("ob:adaf385", "Gen.22.2"), S(BEERSHEBA, "Gen.22.19"),
               S(HEBRON, "Gen.23.2")]},
-    {"id": "jacob", "g": "ot", "t": "Jacob", "sub": "Genesis 28–35, 46 · c. 1850 BC", "year": -1850, "col": "#a0522d",
+    {"id": "jacob", "g": "ot", "t": "Jacob", "sub": "Genesis 28–35, 46 · c. 1850 BC", "year": -1850, "col": "#c2185b",
      "refs": ["Gen.28", "Gen.29", "Gen.31", "Gen.32", "Gen.33", "Gen.35", "Gen.46"],
      "path": [S(BEERSHEBA, "Gen.28.10"), S(BETHEL, "Gen.28.19")] + SYRIA_N[::-1][1:] + [S(HARRAN, "Gen.29.4")] + SYRIA_N[2:0:-1] + [W(33.0, 36.2),
               S("ob:ae73b90", "Gen.31.21"), S("ob:ae5bfe9", "Gen.32.2"), S("ob:a8a9ff9", "Gen.32.30", n="Penuel"), S("ob:a0905b5", "Gen.33.17"),
@@ -271,7 +271,7 @@ OT = [
      "path": [S("ob:ac51cec", "2Kgs.14.25"), S(JOPPA, "Jonah.1.3"), S(None, "Jonah.1.4", n="The storm", ll=[32.4, 33.4], by="sea"),
               W(32.9, 30.5, by="sea"), S("ob:a5f43dd", "Jonah.1.3", via=True, by="sea"), S(None, "Jonah.2.10", n="Cast up on the shore", via=True, ll=[32.4, 34.86], by="sea"),
               W(33.51, 36.31)] + SYRIA_N[2:] + [W(36.83, 38.01), S(HARRAN, via=True), W(36.6, 41.0), S(NINEVEH, "Jonah.3.3")]},
-    {"id": "exile", "g": "ot", "t": "Exile to Babylon", "sub": "2 Kings 25, Jeremiah 39 & 52 · 586 BC", "year": -586, "col": "#5d4037",
+    {"id": "exile", "g": "ot", "t": "Exile to Babylon", "sub": "2 Kings 25, Jeremiah 39 & 52 · 586 BC", "year": -586, "col": "#455a64",
      "refs": ["2Kgs.24", "2Kgs.25", "Jer.39", "Jer.52"],
      "path": [S(JERUSALEM, "2Kgs.25.4"), S(JERICHO, "2Kgs.25.5"), W(32.2, 35.55), W(33.0, 35.9), W(33.51, 36.31), S("431124909", "2Kgs.25.6"),
               W(35.13, 36.75), W(36.2, 37.16)] + EUPHRATES_DOWN + [S(BABYLON, "2Kgs.25.11")]},
@@ -359,6 +359,100 @@ ROMANS = [
               S(None, BG("7.36"), n="Gergovia", ll=[45.71, 3.12]), S("177434", BG("7.68"))]},
 ]
 
+# How each route is known, and how it is dated: shown when a route or a leg of it is tapped.
+HOW = {
+    "paul0": "Acts 9 and 11–12, with Paul’s own account in Galatians 1–2. His conversion is usually put c. AD 33–34, counting back the “three years” and “fourteen years” of Gal 1:18 and 2:1.",
+    "paul1": "Luke tells it stop by stop in Acts 13–14. No date is given: it falls between Herod Agrippa’s death (AD 44, Acts 12:23) and the council at Jerusalem (Acts 15, c. AD 49).",
+    "paul2": "Acts 15:36–18:22, told in the first person (“we”) from Troas on (Acts 16:10). Dated by Claudius’ expulsion of the Jews from Rome (Acts 18:2, AD 49) and by Gallio, proconsul of Achaia (Acts 18:12), whose year in office (AD 51–52) is fixed by an inscription found at Delphi.",
+    "paul3": "Acts 18:23–21:17, with the “we” passages from Philippi on (Acts 20:5), and the letters Paul wrote on the way (1 and 2 Corinthians, Romans). About three years at Ephesus (Acts 20:31); he reached Jerusalem for Pentecost (Acts 20:16), c. AD 57.",
+    "paul4": "Acts 27–28, an eyewitness “we” account full of sailing detail. Dated by Festus’ arrival as governor (Acts 25:1, c. AD 59): they sailed after the Fast in October (Acts 27:9) and wintered three months on Malta (Acts 28:11).",
+    "jesus1": "Matthew 2 and Luke 2, which tell different parts of the story. Herod the Great died in 4 BC (Josephus), so the birth is usually put c. 6–4 BC.",
+    "jesus2": "Mark 1, Matthew 3–4, Luke 3–4 and John 1–2. Luke 3:1 dates John the Baptist’s preaching to the 15th year of Tiberius (AD 28/29, or 27 counted from his co-regency).",
+    "jesus3": "Only John (2–4) tells this early ministry in Judea and the journey through Samaria; Luke 4 the visit to Nazareth. The “forty-six years” of building the temple (John 2:20) point to AD 27/28.",
+    "jesus4": "Mark 1–6, with Matthew and Luke. The Gospels group these events by theme as much as by time, so the order is one usual harmony.",
+    "jesus5": "Mark 7–9 and Matthew 15–17: the only journeys outside Jewish lands. The order is Mark’s.",
+    "jesus6": "Luke 9:51–19 (a long journey with few place names) and John 7–12 (visits to Jerusalem for the feasts). The crucifixion is usually dated AD 30 or 33.",
+    "jesus7": "Luke 24, John 20–21, Matthew 28 and Acts 1; each tells the appearances in Jerusalem and Galilee differently.",
+    "abraham": "Genesis 11:31–25. The dates are traditional, counted back from the Exodus with the ages given in Genesis; the stories give no outside date.",
+    "jacob": "Genesis 28–35 and 46. The dates are traditional, as for Abraham.",
+    "exodus": "Exodus 12–19, Numbers 10–36 (with the list of camps in Numbers 33), Deuteronomy and Joshua 3–6. 1 Kings 6:1 (480 years before Solomon’s temple) gives c. 1446 BC; many prefer c. 1260 BC, from the city Rameses (Exod 1:11).",
+    "david": "1 Samuel 19–27. David began to reign c. 1010 BC (his 40 years counted back from Solomon), a few years after his flight from Saul.",
+    "elijah": "1 Kings 17–19 and 2 Kings 2, in the reign of Ahab (c. 874–853 BC; Assyrian records put Ahab at the battle of Qarqar in 853 BC).",
+    "jonah": "The book of Jonah; 2 Kings 14:25 places the prophet in the reign of Jeroboam II (c. 786–746 BC).",
+    "exile": "2 Kings 25, Jeremiah 39 and 52. The fall of Jerusalem is dated 587/586 BC from the Babylonian Chronicles and the years of the kings.",
+    "return": "Ezra 1–8 and Nehemiah 2. Cyrus’ decree (Ezra 1:1) is 538 BC; Ezra came in the 7th year of Artaxerxes (Ezra 7:7, 458 BC), Nehemiah in his 20th (Neh 2:1, 445 BC).",
+    "philip": "Acts 8:4–40, after the death of Stephen (Acts 8:1), a few years after the crucifixion.",
+    "peter": "Acts 8–12 and Galatians 2:11. Herod Agrippa died in AD 44 (Acts 12:23, Josephus); the quarrel at Antioch came after the council at Jerusalem, c. AD 49.",
+    "anabasis": "Xenophon’s own account: he marched with the Greek mercenaries and led the retreat. Dated by the battle of Cunaxa, 401 BC.",
+    "herodotus": "Herodotus’ own words in the Histories, where he says he went somewhere or saw something himself. His travels fall c. 460–430 BC.",
+    "alexander": "Arrian’s Anabasis (2nd century AD), written from the histories of Ptolemy and Aristobulus, who marched with Alexander. He crossed into Asia in 334 BC and died at Babylon in June 323 BC (Babylonian records).",
+    "hannibal": "Polybius book 3, written some 70 years later from earlier histories, after walking the route over the Alps himself (3.48). From New Carthage in 218 BC to Cannae in 216 BC.",
+    "caesar": "Caesar’s own Gallic War, a book for each year, 58–52 BC. Where several of the battles were fought is argued over.",
+}
+# Dates and notes for single stops: (route, the stop's verse or passage) -> note. The first stop with that verse gets it.
+NOTES = {
+    ("paul0", "Acts.9.26"): "Three years after his conversion (Gal 1:18).",
+    ("paul0", "Acts.11.26"): "A whole year teaching at Antioch with Barnabas (Acts 11:26); here the disciples are first called Christians.",
+    ("paul1", "Acts.13.13"): "John Mark leaves them here and goes back to Jerusalem (Acts 13:13).",
+    ("paul1", "Acts.14.6"): "Paul is stoned at Lystra and left for dead (Acts 14:19).",
+    ("paul1", "Acts.14.26"): "They stay “no little time” at Antioch (Acts 14:28).",
+    ("paul2", "Acts.16.8"): "The vision of the man of Macedonia (Acts 16:9); the narrator’s “we” begins (16:10).",
+    ("paul2", "Acts.16.11"): "A night at Samothrace and Neapolis the next day: two days’ sail with the wind (Acts 16:11). The return took five (20:6).",
+    ("paul2", "Acts.17.10"): "Sent away by night from Thessalonica after three sabbaths there (Acts 17:2, 10).",
+    ("paul2", "Acts.17.15"): "The speech on the Areopagus (Acts 17:22).",
+    ("paul2", "Acts.18.1"): "A year and six months at Corinth (Acts 18:11), c. AD 50–52. Gallio was proconsul (18:12) in AD 51–52.",
+    ("paul2", "Acts.18.19"): "A short stay; Priscilla and Aquila stay on at Ephesus (Acts 18:19–21).",
+    ("paul3", "Acts.19.1"): "Two years and three months at Ephesus (Acts 19:8, 10), “three years” in all (20:31), c. AD 53–56. 1 Corinthians is written here.",
+    ("paul3", "Acts.20.2"): "Three months in Greece (Acts 20:3), the winter of AD 56/57; Romans is written from Corinth.",
+    ("paul3", "Acts.20.6"): "Sails after the days of Unleavened Bread, spring AD 57 (Acts 20:6).",
+    ("paul3", "Acts.20.13"): "Paul walks from Troas to Assos while the others sail round (Acts 20:13).",
+    ("paul3", "Acts.21.15"): "In time for Pentecost (Acts 20:16), AD 57; Paul is arrested in the temple (Acts 21:33).",
+    ("paul4", "Acts.27.8"): "“The Fast” (the Day of Atonement, in October) was already past (Acts 27:9).",
+    ("paul4", "Acts.27.16"): "Fourteen days adrift in the storm (Acts 27:27).",
+    ("paul4", "Acts.28.1"): "Three months on Malta (Acts 28:11), the winter of AD 59/60.",
+    ("paul4", "Acts.28.16"): "Two whole years under guard in his own rented house (Acts 28:30), AD 60–62.",
+    ("jesus1", "Matt.2.14"): "In Egypt until Herod died (Matt 2:15), 4 BC.",
+    ("jesus1", "Luke.2.42"): "At twelve years old (Luke 2:42), c. AD 7–8.",
+    ("jesus2", "Matt.4.1"): "Forty days in the wilderness (Matt 4:2).",
+    ("jesus2", "John.2.1"): "The wedding at Cana, the first sign (John 2:11).",
+    ("jesus3", "John.2.13"): "Passover: the first of the three Passovers in John (2:13, 6:4, 11:55).",
+    ("jesus3", "John.4.5"): "The Samaritan woman at Jacob’s well; two days there (John 4:40).",
+    ("jesus4", "Mark.5.1"): "The man with a legion of demons (Mark 5:1–20). Mark has Gerasenes, Matthew Gadarenes, some manuscripts Gergesenes.",
+    ("jesus4", "Luke.9.10"): "The feeding of the five thousand, near Passover (John 6:4).",
+    ("jesus5", "Mark.8.27"): "Peter’s confession (Mark 8:29); the transfiguration six days later (9:2).",
+    ("jesus6", "John.7.10"): "The Feast of Tabernacles, in the autumn (John 7:2).",
+    ("jesus6", "John.10.40"): "After the Feast of Dedication, in winter (John 10:22).",
+    ("jesus6", "John.11.17"): "Lazarus raised (John 11:43).",
+    ("jesus6", "John.12.1"): "Six days before Passover (John 12:1).",
+    ("jesus6", "Mark.11.11"): "The entry into Jerusalem; crucified that Passover week, AD 30 or 33.",
+    ("jesus7", "Luke.24.13"): "Emmaus is 60 stadia (about 11 km) from Jerusalem (Luke 24:13).",
+    ("jesus7", "Acts.1.12"): "Forty days after the resurrection (Acts 1:3).",
+    ("abraham", "Gen.12.6"): "Abram is 75 when he leaves Harran (Gen 12:4).",
+    ("jacob", "Gen.29.4"): "Twenty years with Laban (Gen 31:38).",
+    ("exodus", "Exod.19.1"): "In the third month after leaving Egypt (Exod 19:1); about a year at Sinai (Num 10:11).",
+    ("exodus", "Num.13.26"): "The spies are sent out; 38 years in the wilderness from here (Deut 2:14).",
+    ("exodus", "Deut.34.1"): "Moses dies on Nebo, seeing the land (Deut 34).",
+    ("david", "1Sam.24.1"): "David spares Saul in the cave (1 Sam 24).",
+    ("david", "1Sam.27.6"): "A year and four months among the Philistines (1 Sam 27:7).",
+    ("elijah", "1Kgs.18.19"): "The contest with the prophets of Baal (1 Kgs 18).",
+    ("elijah", "1Kgs.19.8"): "Forty days and nights to Horeb (1 Kgs 19:8).",
+    ("jonah", "Jonah.3.3"): "“A great city, three days’ journey across” (Jonah 3:3).",
+    ("exile", "2Kgs.25.6"): "Zedekiah is judged and blinded at Riblah (2 Kgs 25:6–7), 586 BC.",
+    ("return", "Ezra.8.32"): "Ezra’s journey took four months (Ezra 7:9), 458 BC.",
+    ("anabasis", "1.8"): "Battle of Cunaxa, 401 BC: Cyrus is killed.",
+    ("anabasis", "4.7"): "“Thalatta, thalatta!”: the sea at last (4.7.24).",
+    ("alexander", "1.13"): "Battle of the Granicus, 334 BC.",
+    ("alexander", "2.7"): "Battle of Issus, 333 BC.",
+    ("alexander", "3.8"): "Battle of Gaugamela, 1 October 331 BC.",
+    ("alexander", "7.16"): "Alexander dies at Babylon, June 323 BC (7.25–28).",
+    ("hannibal", "3.50"): "Over the Alps in fifteen days (3.56), autumn 218 BC.",
+    ("hannibal", "3.84"): "Lake Trasimene, June 217 BC.",
+    ("hannibal", "3.113"): "Cannae, 2 August 216 BC.",
+    ("caesar", "1.7"): "58 BC: the Helvetii try to cross into Gaul.",
+    ("caesar", "4.23"): "55 BC: the first landing in Britain.",
+    ("caesar", "7.68"): "52 BC: the siege of Alesia; Vercingetorix surrenders.",
+}
+
 
 def main():
     sea = Sea()
@@ -370,6 +464,7 @@ def main():
         for r in routes:
             stops, legs, prev = [], [], None
             for x in r["path"]:
+                ll = x["ll"]
                 if x["k"] == "s":
                     pid = x["p"]
                     if pid and pid not in by_id and pid.startswith("ob:"):
@@ -383,26 +478,29 @@ def main():
                     if isinstance(x["v"], dict): s.update(x["v"])      # a passage of a Greek or Latin work
                     elif x["v"]: s["v"] = x["v"]
                     if x["via"]: s["via"] = 1
-                    stops.append(s)
-                else:
-                    ll = x["ll"]
-                if prev is not None:
-                    if not legs or legs[-1]["by"] != x["by"]:
-                        legs.append({"by": x["by"], "c": [prev]})
+                    key = x["v"] if isinstance(x["v"], str) else x["v"] and x["v"]["r"]
+                    if (r["id"], key) in NOTES: s["d"] = NOTES.pop((r["id"], key))
+                if prev is not None:                   # a leg: from one stop to the next, one way of going
+                    i = len(stops) - 1
+                    if not legs or legs[-1]["by"] != x["by"] or legs[-1]["i"] != i:
+                        legs.append({"by": x["by"], "i": i, "c": [prev]})
                     if x["by"] == "sea":
                         legs[-1]["c"].extend(sea.route(prev, ll))
                     legs[-1]["c"].append(ll)
+                if x["k"] == "s": stops.append(s)
                 prev = [round(ll[0], 4), round(ll[1], 4)]
             o = {k: r[k] for k in ("id", "t", "sub", "year", "col", "refs")}
             o["g"] = group or r["g"]
             if r.get("note"): o["note"] = r["note"]
+            o["how"] = HOW[r["id"]]
             o["stops"] = stops
-            o["legs"] = [{"sea": 1, "c": l["c"]} if l["by"] in ("sea", "boat") else {"c": l["c"]} for l in legs]
+            o["legs"] = [dict({"i": l["i"], "c": l["c"]}, **({"sea": 1} if l["by"] in ("sea", "boat") else {})) for l in legs]
             out.append(o)
     data = {"groups": [{"id": "paul", "t": "Paul’s journeys"}, {"id": "jesus", "t": "Jesus’ travels"},
                        {"id": "ot", "t": "Old Testament journeys"}, {"id": "apostles", "t": "Philip and Peter"},
                        {"id": "greek", "t": "Xenophon, Herodotus, Alexander"}, {"id": "roman", "t": "Hannibal and Caesar"}], "routes": out,
             "src": "Routes drawn by hand from the Bible and the ancient historians; places from Pleiades and OpenBible.info."}
+    if NOTES: raise SystemExit(f"notes for no stop: {list(NOTES)}")
     (DATA / "journeys.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"wrote {DATA / 'journeys.json'}: {len(out)} routes")
 
