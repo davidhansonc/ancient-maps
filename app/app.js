@@ -2,13 +2,13 @@
    Places: Pleiades (CC BY 3.0) and OpenBible.info (CC BY 4.0). Lines and empires: AWMC (ODbL).
    Links out to the reading apps:
      Greek Bible   greekbible://open?ref=John.4.5               (English verse numbering, OSIS)
-     ANE Reader    anereader://goto?q=GEN%2012%3A6               (Hebrew numbering; New Testament as OSIS, e.g. Matt 5:3)
-     Greek Reader  greekreader://cite?w=tlg0099.tlg001&r=17.3.8
+     Ancient Texts ancienttexts://open?w=<work key>&b=<book>&r=<passage>   (every text of the app; the Bible by its Go to:
+                   ancienttexts://goto?q=GEN%2012%3A6, Hebrew numbering)
    Links in (the same parameters work after # in a browser, or in ancientmaps://open?...):
      place=<Pleiades id | ob:OpenBible id>   q=<name>   ref=<OSIS chapter or verse, e.g. Acts.17 or Acts.17.22>
      journey=<route id, e.g. paul2 or jesus4: a journey from data/journeys.json, drawn and listed>[&leg=<n, from 1>]
      at=<OSIS verse>  (with place: the verse the place was read in; the time bar moves to that book's time)
-     w=<work, e.g. tlg0099.tlg001>&r=<passage, e.g. 17.3>   ll=<lat>,<lon>[,<zoom>]   year=<-586 | 30>   region=<key> */
+     w=<an Ancient Texts work key>[&b=<book>][&r=<passage>][&t=<title>]  (or w=tlg0099.tlg001&r=17.3, as before)   ll=<lat>,<lon>[,<zoom>]   year=<-586 | 30>   region=<key> */
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id)};
@@ -34,7 +34,8 @@ var REGIONS=[
   ["egypt","Egypt",[[22,25],[32,35]]],["holyland","Holy Land",[[29.5,33.8],[33.5,36.9]]],["asia","Asia Minor",[[35.5,25.5],[42.5,45]]],
   ["greece","Greece",[[34.8,19.3],[41.8,28.5]]],["italy","Italy",[[36.5,6.5],[47,18.8]]],["rome","Rome",[[41.75,12.3],[42.05,12.7]]],
   ["gaul","Gaul",[[42.3,-5],[51.5,8.5]]],["spain","Hispania",[[35.8,-9.8],[43.9,3.5]]],["britain","Britain",[[49.8,-6],[56,2]]],
-  ["africa","Africa",[[29,-1],[37.6,25]]]
+  ["africa","Africa",[[29,-1],[37.6,25]]],["arabia","Arabia",[[12,34],[32,60]]],["iran","Iran",[[24,44],[42,72]]],
+  ["india","India",[[6,66],[34,92]]],["china","China",[[22,104],[42,124]]],["america","America",[[36,-96],[46,-72]]]
 ];
 var GCOL=["#8a3b12","#5b4a8a","#2c6e9b","#6b7a2d","#b0602a","#7a2a2a","#6f675c"];
 var PERIODS=[["Bronze Age",-1800],["Exodus–Judges",-1200],["Kingdom of Israel",-950],["Assyria",-700],["Babylon & exile",-586],
@@ -79,7 +80,7 @@ function visible(r){
   if(focus) return focus[r[0]];
   if(S.groups.indexOf(r[4])<0) return false;
   if(S.onlyBible&&!(r[8]&1)) return false;
-  if(S.onlyTexts&&!(r[8]&2)) return false;
+  if(S.onlyTexts&&!(r[8]&14)) return false;
   if(!S.allTime){var a=r[6],b=r[7]; if(a!==""&&a>S.year) return false; if(b!==""&&b<S.year) return false}
   return true;
 }
@@ -186,24 +187,79 @@ function articlesHtml(a){
 }
 
 function openApp(url,name){
+  var m=/^greekreader:\/\/cite\?w=([^&]+)&r=([^&]+)/.exec(url);   // dictionary articles (pipeline/articles.py) cite Greek Reader's way
+  if(m&&WK){var u=citeUrl(decodeURIComponent(m[1]),decodeURIComponent(m[2])); if(u){url=u; name="Ancient Texts"}}
   if(window.AMNative){if(!AMNative.openUrl(url)) toast(name+" isn't installed on this Mac. Its Mac app is the .dmg on the app's GitHub \"app\" release.",5000); return}   // Mac app (mac/)
   if(!NATIVE){toast(name+" opens from the Android or Mac app.",3500); return}
   try{location.href=url}catch(e){}
   setTimeout(function(){if(document.visibilityState==="visible") toast("If nothing opened, "+name+" isn't installed or is too old.",3500)},1500);
 }
 document.addEventListener("click",function(e){
+  var p=e.target.closest&&e.target.closest('a[href^="https://scaife.perseus.org/reader/urn:cts:"]');
+  if(p&&WK){                                               // a Latin or Greek passage on Perseus that Ancient Texts has
+    var m=/urn:cts:\w+:([a-z]+\d+\.[a-z]+\d+)(?:\.[\w-]+)?:([\w.]+)/.exec(p.getAttribute("href")), u=m&&citeUrl(m[1],m[2]);
+    if(u){e.preventDefault(); openApp(u,"Ancient Texts"); return}
+  }
   var a=e.target.closest&&e.target.closest("[data-app]"); if(!a) return;
   e.preventDefault(); openApp(a.dataset.u,a.dataset.app);
 });
 
 var bibleApp=localStorage.getItem("am-bible-app")||"greekbible";
+if(bibleApp==="anereader") bibleApp="ancienttexts";        // ANE Reader's texts are in Ancient Texts now
 function verseUrl(o,heb){
   var p=o.split(".");
-  if(bibleApp==="anereader"){                             // ANE Reader's Go to lists every version and manuscript of the verse
+  if(bibleApp==="ancienttexts"){                          // Ancient Texts' Go to lists every version and manuscript of the verse
     var q=heb||(p.length===3&&p[0]+" "+p[1]+":"+p[2]);     // Old Testament in Hebrew numbering; New Testament as is
-    if(q) return ["anereader://goto?q="+encodeURIComponent(q),"ANE Reader"];
+    if(q) return ["ancienttexts://goto?q="+encodeURIComponent(q),"Ancient Texts"];
   }
   return ["greekbible://open?ref="+encodeURIComponent(o),"Greek Bible"];
+}
+// ---- Ancient Texts: every text of the app (pipeline/texts.py) ----
+var WK=null;                                               // Pleiades' short ids (tlg0099.tlg001) -> [work key, in books]
+function wk(){if(!wk.p) wk.p=fetch("data/wk.json").then(function(r){return r.json()}).then(function(j){WK=j; return j}).catch(function(){WK={}; return WK}); return wk.p}
+wk();
+function atUrl(key,book,ref){
+  return "ancienttexts://open?w="+encodeURIComponent(key)+(book?"&b="+encodeURIComponent(book):"")+(ref?"&r="+encodeURIComponent(ref):"");
+}
+// A Greek or Latin citation (tlg0099.tlg001, 17.3.8) as an Ancient Texts link: the first level is the book where the work has books.
+function citeUrl(short,r){
+  var k=WK&&WK[short]; if(!k) return null;
+  r=String(r||"");
+  if(k[1]){var i=r.indexOf("."); return atUrl(k[0],i<0?r:r.slice(0,i),i<0?"":r.slice(i+1))}
+  return atUrl(k[0],"",r);
+}
+function citeLink(short,r,label,title){
+  var u=citeUrl(short,r);
+  if(u) return '<a href="#" data-app="Ancient Texts" data-u="'+esc(u)+'"'+(title?' title="'+esc(title)+'"':'')+'>'+label+'</a>';
+  var g=/^tlg/.test(short);
+  return '<a href="https://scaife.perseus.org/reader/urn:cts:'+(g?"greekLit":"latinLit")+':'+esc(short)+':'+esc(r)+'/" target="_blank" rel="noopener">'+label+'</a>';
+}
+function wshard(key){var s=shard(key); if(!WSH[s]) WSH[s]=fetch("data/w/"+s+".json").then(function(r){return r.ok?r.json():{w:{},f:{}}}).catch(function(){return {w:{},f:{}}}); return WSH[s]}
+function xshard(id){var s=shard(id); if(!XSH[s]) XSH[s]=fetch("data/x/"+s+".json").then(function(r){return r.ok?r.json():{t:{},p:{},f:{}}}).catch(function(){return {t:{},p:{},f:{}}}); return XSH[s]}
+var WSH={}, XSH={};
+function refText(b,r){return b&&r?b+"."+r:b||r||""}
+function textsHtml(id,x){                                 // a place's sheet: the passages of Ancient Texts that name it, the texts found there
+  var h="", T=x.t||{};
+  (x.f[id]||[]).forEach(function(f){
+    h+='<h3>'+esc(f[0]==="Found at"?"Texts found here":f[0]==="Revealed at"?"Revealed here":f[0]+" here")+' · '+f[1].toLocaleString()+'</h3><div class="refs">'+
+      f[2].map(function(k){return '<a href="#" data-app="Ancient Texts" data-u="'+esc(atUrl(k))+'">'+esc((T[k]||[k])[0])+'</a>'}).join("")+
+      (f[1]>f[2].length?'<span class="small">and '+(f[1]-f[2].length).toLocaleString()+' more</span>':'')+'</div>';
+  });
+  var p=x.p[id]||[];
+  if(p.length){
+    h+='<h3>In Ancient Texts</h3>';
+    var shown=p.slice(0,25);
+    shown.forEach(function(e){
+      var k=e[0], t=T[k]||[k,""], refs=e[2].slice().sort(function(a,b){return refText(a[0],a[1]).localeCompare(refText(b[0],b[1]),undefined,{numeric:true})});
+      h+='<div class="tw"><b>'+esc(t[0])+'</b> <span class="small">'+esc(String(t[1]).split("/").slice(-1)[0])+'</span><div class="refs">'+
+        refs.map(function(x){var l=refText(x[0],x[1])||"open"; return '<a href="#" data-app="Ancient Texts" data-u="'+esc(atUrl(k,x[0],x[1]))+'">'+esc(l)+'</a>'}).join("")+
+        (e[1]>refs.length?'<span class="small">'+e[1]+' passages in all</span>':'')+'</div></div>';
+    });
+    if(p.length>shown.length) h+='<details><summary>'+(p.length-shown.length)+' more texts</summary>'+p.slice(shown.length).map(function(e){
+      var t=T[e[0]]||[e[0]]; return '<a href="#" class="chip" data-app="Ancient Texts" data-u="'+esc(atUrl(e[0],e[2][0]&&e[2][0][0],e[2][0]&&e[2][0][1]))+'">'+esc(t[0])+' ('+e[1]+')</a>'}).join(" ")+'</details>';
+    h+='<p class="small">Passages open in Ancient Texts. Places are found by their names in the English (and the Chinese of the Chinese classics), so a few may be another place or person of the same name.</p>';
+  }
+  return h;
 }
 function openPlace(id,fly){
   var r=BYID[id]; if(!r) return;
@@ -216,7 +272,7 @@ function openPlace(id,fly){
   $("sBody").innerHTML='<p class="muted">Loading…</p>';
   $("sheet").hidden=false;
   setHash("place="+encodeURIComponent(id));
-  Promise.all([details(id),articles(id)]).then(function(x){
+  Promise.all([details(id),articles(id),xshard(id),wk()]).then(function(x){
     if(sel!==id) return;                                   // another place was opened meanwhile
     var d=x[0], h="", nm=[];
     if(r[9]) nm.push('<span lang="grc">'+esc(r[9])+'</span>');
@@ -230,31 +286,30 @@ function openPlace(id,fly){
     if(d.pr==="rough") meta.push("location approximate");
     if(meta.length) h+='<p class="muted">'+meta.join(" · ")+'</p>';
     if(d.d) h+="<p>"+esc(d.d)+"</p>";
+    if(d.w) h+='<p>'+esc(d.w)+'</p>';
     h+=articlesHtml(x[1]);
     if(d.b&&d.b.osis&&d.b.osis.length){
       var B=d.b, hebL=B.heb||[];
       h+='<h3>In the Bible'+(B.g?' · <span lang="grc">'+esc(B.g)+'</span>':'')+'</h3>';
       h+='<div class="apps"><button type="button" data-ba="greekbible" class="'+(bibleApp==="greekbible"?"on":"")+'">Open in Greek Bible</button>'+
-        '<button type="button" data-ba="anereader" class="'+(bibleApp==="anereader"?"on":"")+'">Open in ANE Reader</button></div>';
+        '<button type="button" data-ba="ancienttexts" class="'+(bibleApp==="ancienttexts"?"on":"")+'">Open in Ancient Texts</button></div>';
       h+='<div class="refs">'+B.osis.map(function(o,i){
         var p=o.split("."), u=verseUrl(o,hebL[i]);
         return '<a href="#" data-app="'+u[1]+'" data-u="'+esc(u[0])+'">'+esc(shortBook(p[0])+" "+p[1]+":"+p[2])+'</a>'}).join("")+'</div>';
       h+='<p class="small">Verses from <a href="https://www.openbible.info/geo/ancient/'+esc(B.ob)+'" target="_blank" rel="noopener">OpenBible.info</a> (English numbering; the apps convert it).</p>';
     }
-    if(d.c&&d.c.length){
+    h+=textsHtml(id,x[2]);
+    var cw=(d.c||[]).filter(function(c){return !(WK&&WK[c[0]])});   // Pleiades' citations of works Ancient Texts doesn't have
+    if(cw.length){
       var byW={};
-      d.c.forEach(function(c){(byW[c[0]]=byW[c[0]]||{l:c[2],r:[]}).r.push(c[1])});
-      h+='<h3>In ancient texts</h3>';
+      cw.forEach(function(c){(byW[c[0]]=byW[c[0]]||{l:c[2],r:[]}).r.push(c[1])});
+      h+='<h3>Cited in</h3>';
       Object.keys(byW).forEach(function(w){
-        var g=/^tlg/.test(w), o=byW[w];
+        var o=byW[w];
         o.r.sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true})});
-        h+='<div><b>'+esc(workName(w,o.l))+'</b><div class="refs">'+o.r.map(function(x){
-          var web="https://scaife.perseus.org/reader/urn:cts:"+(g?"greekLit":"latinLit")+":"+w+":"+x+"/";
-          return g?'<a href="#" data-app="Greek Reader" data-u="'+esc("greekreader://cite?w="+w+"&r="+encodeURIComponent(x)+"&l="+encodeURIComponent(workName(w,o.l)+" "+x))+'" title="Open in Greek Reader">'+esc(x)+'</a>'
-                  :'<a href="'+esc(web)+'" target="_blank" rel="noopener">'+esc(x)+'</a>';
-        }).join("")+'</div></div>';
+        h+='<div><b>'+esc(workName(w,o.l))+'</b><div class="refs">'+o.r.map(function(x){return citeLink(w,x,esc(x))}).join("")+'</div></div>';
       });
-      h+='<p class="small">Greek passages open in Greek Reader; Latin ones on Perseus (web). Citations from Pleiades.</p>';
+      h+='<p class="small">Citations from Pleiades, on Perseus (web).</p>';
     }
     if(d.n&&d.n.length){
       var by={};
@@ -359,7 +414,43 @@ function bibleSet(ref){
   }
   return showSet(ids,title);
 }
-function textSet(w,r){
+// A passage of an Ancient Texts work (w=<key>&b=<book>&r=<passage>): its places, else its book's, else the work's;
+// and where the text was found or written.
+function workSet(key,b,r,title){
+  return Promise.all([wshard(key),wk()]).then(function(a){
+    var S0=a[0], rec=S0.w[key], f=S0.f[key];
+    if(!rec&&f) rec={i:[f],o:[[0,"Found at"]]};
+    if(!rec){toast("No places mapped for "+(title||"this text")+" yet"); return false}
+    var name=title||rec.t||key, B=rec.b||{}, ids=[], lvl="";
+    function add(ix){ix.forEach(function(i){var id=rec.i[i]; if(ids.indexOf(id)<0) ids.push(id)})}
+    var bk=b||"", books=b?[bk]:Object.keys(B);
+    if(r&&B[bk]){
+      if(B[bk][r]) add(B[bk][r]);
+      if(!ids.length) Object.keys(B[bk]).forEach(function(k){if(k.indexOf(r+".")===0||r.indexOf(k+".")===0) add(B[bk][k])});
+      if(ids.length) lvl=refText(b,r);
+    }
+    if(!ids.length&&b&&B[bk]){Object.keys(B[bk]).forEach(function(k){add(B[bk][k])}); if(ids.length) lvl=b}
+    if(!ids.length) books.forEach(function(x){if(B[x]) Object.keys(B[x]).forEach(function(k){add(B[x][k])})});
+    var origins=(rec.o||[]).map(function(o){return [rec.i[o[0]],o[1]]}).filter(function(o){return BYID[o[0]]});
+    origins.forEach(function(o){if(ids.indexOf(o[0])<0) ids.push(o[0])});
+    var t=name+(lvl?" "+lvl:"");
+    if(!showSet(ids,t)) return false;
+    var h='';
+    if(origins.length) h+='<p>'+origins.map(function(o){return esc(o[1])+' <button type="button" class="chip" data-go="'+esc(o[0])+'">'+esc(BYID[o[0]][1])+'</button>'}).join(" ")+'</p>';
+    if((b||r)&&!lvl&&rec.b) h+='<p class="small">No place is named in '+esc(refText(b,r))+': these are the places of the whole '+(b&&B[bk]?"book":"text")+'.</p>';
+    h+='<div class="apps"><button type="button" data-app="Ancient Texts" data-u="'+esc(atUrl(key,b,r))+'">Read in Ancient Texts</button></div>';
+    $("sBody").insertAdjacentHTML("afterbegin",h);
+    return true;
+  });
+}
+function textSet(w,r){                                    // w=tlg0099.tlg001&r=17.3 (Greek Reader's links): the work in Ancient Texts
+  return wk().then(function(){
+    var k=WK[w]; if(k){var i=String(r||"").indexOf("."); return k[1]&&r?workSet(k[0],i<0?r:r.slice(0,i),i<0?"":r.slice(i+1)):workSet(k[0],"",r||"")}
+    if(REFS.t[w]) return pleiadesSet(w,r);
+    return workSet(w,"",r||"");
+  });
+}
+function pleiadesSet(w,r){
   var T=REFS.t[w]; if(!T){toast("No places mapped for this work yet"); return}
   var p=String(r||"").split("."), ids=[];
   while(p.length&&!ids.length){var k=p.join("."); ids=(T[k]||[]).slice(); if(!ids.length){Object.keys(T).forEach(function(x){if(x===k||x.indexOf(k+".")===0) ids=ids.concat(T[x])})} p.pop()}
@@ -403,6 +494,7 @@ function route(url){
     routesForRef(o.ref).then(function(rs){rs.forEach(function(r){tempRoutes[r.id]=1}); syncRoutes()});
     return bibleSet(o.ref);
   }
+  if(o.w&&(o.b!=null||o.t!=null||!/^(tlg|phi|stoa)\d/.test(o.w))) return workSet(o.w,o.b||"",o.r||"",o.t);
   if(o.w) return textSet(o.w,o.r);
   if(o.q){var h=search(o.q); if(h.length===1||(h.length&&fold(h[0][1])===fold(o.q))) return openPlace(h[0][0],true); $("q").value=o.q; showHits(h)}
 }
@@ -425,7 +517,9 @@ function buildPanel(){
   $("credits").innerHTML='Places: <a href="https://pleiades.stoa.org" target="_blank" rel="noopener">Pleiades</a> (CC BY 3.0) and '+
     '<a href="https://www.openbible.info/geo/" target="_blank" rel="noopener">OpenBible.info</a> (CC BY 4.0). Roads, aqueducts, empires and provinces: '+
     '<a href="https://github.com/AWMC/geodata" target="_blank" rel="noopener">Ancient World Mapping Center</a> (ODbL), from the Barrington Atlas. '+
-    'Coastlines and rivers: Natural Earth (public domain). Journeys drawn by hand from the Bible and the ancient historians. Tiles as credited on the map.';
+    'Coastlines and rivers: Natural Earth (public domain). Journeys drawn by hand from the Bible and the ancient historians. '+
+    'Places of India, China, Arabia, Iran, the Punjab and the Latter-day Saint scriptures made by hand for the Ancient Texts app; '+
+    'where tablets were found from the CDLI and ORACC catalogues. Tiles as credited on the map.';
   buildJourneys();
 }
 function toggle(a,v,on){var i=a.indexOf(v); if(on&&i<0) a.push(v); if(!on&&i>=0) a.splice(i,1)}
@@ -470,14 +564,12 @@ function refLabel(s){
   if(s.v){var p=s.v.split("."); return shortBook(p[0])+" "+p[1]+(p[2]?":"+p[2]:"")}
   return s.r?(s.l||"")+" "+s.r:"";
 }
-// A journey's verses and passages open in the reading apps: the Bible in Greek Bible, Greek texts in Greek Reader
-// (ANE Reader has neither first). Caesar's Latin is in none of them, so it opens on Perseus.
+// A journey's verses and passages open in the reading apps: the Bible in Greek Bible, Greek and Latin texts in Ancient Texts.
 function bibleLink(osis,label){return '<a href="#" data-app="Greek Bible" data-u="'+esc("greekbible://open?ref="+encodeURIComponent(osis))+'">'+label+'</a>'}
 function refLink(s,label){
   label=label||esc(refLabel(s));
   if(s.v) return bibleLink(s.v,label);
-  if(s.w&&/^tlg/.test(s.w)) return '<a href="#" data-app="Greek Reader" data-u="'+esc("greekreader://cite?w="+s.w+"&r="+encodeURIComponent(s.r)+"&l="+encodeURIComponent(workName(s.w)+" "+s.r))+'">'+label+'</a>';
-  if(s.w) return '<a href="https://scaife.perseus.org/reader/urn:cts:latinLit:'+esc(s.w)+':'+esc(s.r)+'/" target="_blank" rel="noopener">'+label+'</a>';
+  if(s.w) return citeLink(s.w,s.r,label);
   return "";
 }
 // The references in a note ("Acts 18:11", "(18:12)", "Gal 1:18", or "(3.56)" in a route from a Greek work) made tappable.

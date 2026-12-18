@@ -1,4 +1,5 @@
-# Rebuilds app/data/ from the latest Pleiades, AWMC, OpenBible, Natural Earth, Aquifer and Perseus data: monthly, or by hand.
+# Rebuilds app/data/ from the latest Pleiades, AWMC, OpenBible, Natural Earth, Aquifer and Perseus data, and the places in the
+# texts of the Ancient Texts app from its library packs: monthly, or by hand.
 # Commits the result when it changed. (A commit made by this workflow does not start the Android build: run that by hand.)
 name: Build data
 on:
@@ -16,11 +17,13 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install shapely lxml
       - run: pipeline/fetch.sh
+      - run: pipeline/fetch_packs.sh
       - run: |
           python3 pipeline/build.py --src corpora
           python3 pipeline/basemap.py --ne corpora/natural-earth-vector/geojson
           python3 pipeline/journeys.py
           python3 pipeline/articles.py --src corpora
+          python3 pipeline/texts.py --packs corpora/packs
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"

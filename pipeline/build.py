@@ -30,8 +30,9 @@ ROOT = HERE.parent
 OUT = ROOT / "app" / "data"
 csv.field_size_limit(10**8)
 
-# The area the app is about: Spain and Britain to Persia, the Danube to Upper Egypt and Arabia.
-BBOX = (-12.0, 12.0, 66.0, 58.0)  # west, south, east, north
+# The area the app is about: Spain and Britain to India and China, the Danube to Upper Egypt and Arabia.
+# (pipeline/inputs/world-places.tsv adds places anywhere, for the texts of the Ancient Texts app.)
+BBOX = (-20.0, -5.0, 125.0, 60.0)  # west, south, east, north
 
 # Place types, grouped for the map's symbols and filters (Pleiades vocabulary -> group)
 GROUPS = [
@@ -223,6 +224,32 @@ def build_bible(src):
                         "g": (gp or {}).get("g", ""), "lxx": (gp or {}).get("v", []), "sites": sites,
                         "type": types[0] if isinstance(types, list) and types else ""}
     return out
+
+
+WORLD_GROUPS = {k: i for i, (k, _, _) in enumerate(GROUPS)}
+
+
+def read_world():
+    """pipeline/inputs/world-places.tsv: the places made by hand for the texts beyond Pleiades and OpenBible
+    (India, China, Arabia, Iran, the Punjab, the Latter-day Saint scriptures), and other names for some Pleiades places."""
+    rows = []
+    cols = None
+    for line in open(HERE / "inputs" / "world-places.tsv", encoding="utf-8"):
+        line = line.rstrip("\n")
+        if not line or line.startswith("#"):
+            continue
+        f = line.split("\t")
+        if cols is None:
+            cols = f
+            continue
+        r = dict(zip(cols, f + [""] * (len(cols) - len(f))))
+        r["aliases"] = [a.strip() for a in r["aliases"].split("|") if a.strip()]
+        rows.append(r)
+    return rows
+
+
+def is_cjk(s):
+    return any("\u3400" <= c <= "\u9fff" or "\uf900" <= c <= "\ufaff" for c in s)
 
 
 def near_match(b, places, cells):
@@ -459,6 +486,29 @@ def main():
                           "refs": 0, "links": 0, "bible": dict(b, ob=oid), "alt": [[s[0], s[1], s[3]] for s in b["sites"][1:4]]})
     print(f"Bible places joined to Pleiades: {joined}; Bible-only places: {len(extra)}")
 
+    # the hand-made places: new points, or more names (and a note) for a Pleiades or OpenBible place
+    byid = {p["id"]: p for p in list(places.values()) + extra}
+    world = 0
+    for w in read_world():
+        if w["same"]:
+            sid = w["same"].lstrip("!")
+            p = byid.get(sid) or byid.get("ob:" + sid)
+            if p is None:
+                print(f"  world-places: {w['id']} -> {w['same']} not found", file=sys.stderr)
+                continue
+            p.setdefault("walias", []).extend([w["name"]] + w["aliases"])
+            p["wnote"] = w["note"]
+            if w["same"].startswith("!"):
+                p["wname"] = w["name"]
+            continue
+        p = {"id": w["id"], "t": w["name"], "lat": float(w["lat"]), "lon": float(w["lon"]), "desc": w["note"],
+             "prec": w["prec"] or "precise", "types": [w["group"]], "names": [], "y0": year(w["from"]), "y1": year(w["to"]),
+             "refs": 0, "links": 0, "walias": w["aliases"], "gfix": WORLD_GROUPS[w["group"]], "region": w["region"]}
+        extra.append(p)
+        byid[p["id"]] = p
+        world += 1
+    print(f"Hand-made places: {world}")
+
     rows, details = [], defaultdict(dict)
     bidx, tidx, obidx = defaultdict(list), defaultdict(lambda: defaultdict(list)), {}
     allp = list(places.values()) + extra
@@ -471,6 +521,8 @@ def main():
                 g = min(g, GROUP_OF[t])
         if g == OTHER and p.get("bible") and p["bible"]["type"] in ("settlement", "city"):
             g = 0
+        if "gfix" in p:
+            g = p["gfix"]
         p["g"] = g
         # Paus. 1.1.1 (Attica) is used in Pleiades as a stand-in citation for many places outside Attica: keep it only in Attica
         attica = 37.5 <= p["lat"] <= 38.5 and 23.2 <= p["lon"] <= 24.2
@@ -482,6 +534,8 @@ def main():
             if b["g"]:
                 gr = gr or b["g"].split(" / ")[0]
                 keys.add(fold(b["g"]))
+        for a in p.get("walias", []):
+            keys.add(fold(a))
         keys.discard("")
         keys.discard(fold(p["t"]))
         flags = (1 if b else 0) | (2 if p["cites"] else 0)
@@ -492,8 +546,12 @@ def main():
             ens = [rom or att for l, att, rom, *_ in p["names"] if l == "en" and (rom or att)]
             en = ens[0] if ens else p["t"].split("/")[0].strip()
         en = re.sub(r"\s+\d+$", "", en)
+        if p["id"].startswith("w:"):
+            en = p["t"]
+        en = p.get("wname") or en
         dn = dated_names(p, en) if p["names"] and len(p["names"][0]) > 4 else 0
-        rows.append([p["id"], en, r4(p["lat"]), r4(p["lon"]), g, importance(p), y0, y1, flags, gr, la, he, "|".join(sorted(keys))[:400], dn])
+        rank = importance(p) if "gfix" not in p else round(4 + math.log1p(len(p["walias"])) * 1.5 + (3 if g == 1 else 0) - (1 if p["prec"] == "rough" else 0), 2)
+        rows.append([p["id"], en, r4(p["lat"]), r4(p["lon"]), g, rank, y0, y1, flags, gr, la, he, "|".join(sorted(keys))[:400], dn])
         shard = shard_of(p["id"])
         det = {"t": p["t"], "d": p["desc"][:1200], "ty": p["types"], "pr": p["prec"],
                "n": [[l, att, rom] for l, att, rom, *_ in p["names"] if (att or rom)][:40]}
@@ -519,6 +577,11 @@ def main():
             det["b"] = {"ob": b["ob"], "name": b["name"], "osis": b["osis"][:300], "heb": b["heb"][:300], "g": b["g"]}
         if p.get("alt"):
             det["alt"] = p["alt"]
+        if p.get("wnote") and p["wnote"] not in det["d"]:
+            det["w"] = p["wnote"]
+        if p["id"].startswith("w:"):
+            det["src"] = "w"
+            det["n"] = [["zh" if is_cjk(a) else "", a, ""] for a in p["walias"]][:40]
         if conns.get(p["id"]):
             det["k"] = conns[p["id"]][:30]
         details[shard][p["id"]] = det

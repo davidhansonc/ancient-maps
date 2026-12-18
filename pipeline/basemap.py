@@ -8,21 +8,24 @@ import argparse, json
 from pathlib import Path
 from shapely.geometry import shape, box, mapping
 
-BBOX = (-14.0, 10.0, 68.0, 60.0)
+# Spain to China, and the eastern United States (the Latter-day Saint scriptures)
+BOXES = [(-22.0, -6.0, 128.0, 62.0), (-100.0, 24.0, -66.0, 50.0)]
 OUT = Path(__file__).resolve().parent.parent / "app" / "data" / "basemap.json"
 
 def layer(ne, name, tol, keep=lambda pr: True):
-    clip = box(*BBOX)
     out = []
-    for f in json.load(open(ne / f"{name}.geojson", encoding="utf-8"))["features"]:
-        if not keep(f.get("properties") or {}):
-            continue
-        s = shape(f["geometry"])
-        if not s.intersects(clip):
-            continue
-        s = s.intersection(clip).simplify(tol, preserve_topology=True)
-        if not s.is_empty:
-            out.append(json.loads(json.dumps(mapping(s)), parse_float=lambda x: round(float(x), 3)))
+    feats = json.load(open(ne / f"{name}.geojson", encoding="utf-8"))["features"]
+    for b in BOXES:
+        clip = box(*b)
+        for f in feats:
+            if not keep(f.get("properties") or {}):
+                continue
+            s = shape(f["geometry"])
+            if not s.intersects(clip):
+                continue
+            s = s.intersection(clip).simplify(tol, preserve_topology=True)
+            if not s.is_empty:
+                out.append(json.loads(json.dumps(mapping(s)), parse_float=lambda x: round(float(x), 3)))
     return out
 
 def main():

@@ -3,8 +3,8 @@
 //
 // The pages are served from app://maps/ (not file://), so they keep one origin and their settings survive updates.
 // Links in: ancientmaps://open?place=...|q=...|ref=Acts.17|w=...&r=... (from Greek Reader and the others) are handed to
-// the page's router (window.AncientMaps.route). Links out: greekreader://, greekbible://, anereader:// open the app that
-// takes them, if this Mac has one; web links open in the browser.
+// the page's router (window.AncientMaps.route). Links out: greekbible://, ancienttexts:// (and the older greekreader://,
+// anereader://) open the app that takes them, if this Mac has one; web links open in the browser.
 const { app, BrowserWindow, Menu, protocol, net, shell, ipcMain, screen } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -12,7 +12,7 @@ const { pathToFileURL } = require("url");
 
 const WWW = path.join(__dirname, "www");
 const START = "app://maps/index.html";
-const APPS = /^(greekreader|greekbible|anereader):\/\//;
+const APPS = /^(greekbible|ancienttexts|greekreader|anereader):\/\//;
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },

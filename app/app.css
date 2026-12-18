@@ -90,3 +90,4 @@ ol.stops .refs{display:inline-flex;margin:0}
 .art.clip{max-height:11.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 .art a,.art a:visited{color:var(--accent)}
 .more{border:0;background:none;color:var(--accent);padding:4px 0;cursor:pointer;font:inherit;font-size:.9em}
+.tw{margin:6px 0}
