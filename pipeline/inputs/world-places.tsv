@@ -1,0 +1,292 @@
+# Places for the texts outside the Greek, Roman and Near Eastern world (and a few inside it that Pleiades and
+# OpenBible name differently from the translations), made by hand for pipeline/texts.py and pipeline/build.py.
+# Columns (tab-separated):
+#   id       w:<key>, the map's id for a new place; or, with "same", only a key for the aliases
+#   name     the name shown on the map
+#   aliases  other spellings found in the texts, separated by |  (the name itself is matched too; diacritics,
+#            case and ’/' don't matter, except that a match in English must start with a capital letter)
+#   lat lon  where it is (blank with "same")
+#   group    settlement, region, water, land, sacred, military or site
+#   region   india, punjab, china, arabia, iran, america, levant, mesopotamia, egypt
+#   from to  years it is attested or stood (blank: unknown)
+#   prec     precise, or rough when the site is known only roughly or its identification is uncertain
+#   scope    the texts whose names it matches (blank = all): buddhist, hindu, sikh, islam, china, avesta, lds,
+#            classical, ane, jewish, coptic. Short or ambiguous aliases are scoped.
+#   same     a Pleiades or OpenBible place this is (then no new point: the aliases are added to that place);
+#            with ! in front, the name here also becomes the name shown on the map
+#   note     a line for the place sheet
+#
+# Coordinates are of the archaeological site where there is one, otherwise of the modern town or the centre of the
+# region. Rivers and regions are a single point near their middle.
+id	name	aliases	lat	lon	group	region	from	to	prec	scope	same	note
+# --- India: the Buddha's country (Pali Canon, Chinese Agamas) ---
+w:savatthi	Sāvatthī	Savatthi|Śrāvastī|Shravasti|Sravasti|Saheth-Maheth|舍衛|舍衛國|舍衛城	27.517	82.050	settlement	india	-600	1200	precise			Capital of Kosala, where the Buddha spent most rainy seasons (Jeta's Grove). The ruins are Saheth-Maheth.
+w:jetavana	Jeta's Grove (Jetavana)	Jeta's Grove|Jeta Grove|Jetavana|Anāthapiṇḍika's Monastery|Anathapindika's Monastery|Anāthapiṇḍika's park|祇樹給孤獨園|祇樹|祇洹	27.5097	82.0397	sacred	india	-500	1200	precise			The monastery Anāthapiṇḍika gave the Buddha outside Sāvatthī (Saheth).
+w:pubbarama	Eastern Monastery (Pubbārāma)	Eastern Monastery|Pubbārāma|Migāra's mother's stilt longhouse|stilt longhouse of Migāra's mother|東園鹿子母講堂|鹿子母講堂	27.522	82.058	sacred	india	-500	600	rough	buddhist		Visākhā's monastery east of Sāvatthī.
+w:rajagaha	Rājagaha	Rajagaha|Rājagṛha|Rajagriha|Rajgir|Rājgir|Giribbaja|Girivraja|王舍城|王舍	25.026	85.421	settlement	india	-700	600	precise			Capital of Magadha under Bimbisāra and Ajātasattu, ringed by five hills (modern Rajgir).
+w:veluvana	Bamboo Grove (Veḷuvana)	Bamboo Grove|Veḷuvana|Veluvana|squirrels' feeding ground|竹園|迦蘭陀竹園	25.0237	85.4166	sacred	india	-500	600	precise	buddhist		King Bimbisāra's park at Rājagaha, given to the Sangha.
+w:gijjhakuta	Vulture's Peak (Gijjhakūṭa)	Vulture's Peak|Vulture's Peak Mountain|Vulture Peak|Gijjhakūṭa|Gijjhakuta|Gṛdhrakūṭa|耆闍崛山	25.0103	85.4403	land	india	-500	600	precise			A hill above Rājagaha where the Buddha often stayed.
+w:vesali	Vesālī	Vesali|Vaiśālī|Vaishali|毘舍離|毗舍離|毘耶離	25.989	85.128	settlement	india	-600	600	precise			Capital of the Licchavis of the Vajji confederacy.
+w:mahavana	Great Wood (Mahāvana), Vesālī	Great Wood|Mahāvana|hall with the peaked roof|重閣講堂|獼猴池	25.995	85.130	sacred	india	-500	600	rough	buddhist		The forest north of Vesālī with the hall with the peaked roof.
+w:kapilavatthu	Kapilavatthu	Kapilavastu|Tilaurakot|迦毘羅衛|迦維羅衛|迦毗羅衛	27.5765	83.0547	settlement	india	-600	300	rough			Chief town of the Sakyans, the Buddha's home. Tilaurakot (Nepal) and Piprahwa (India) are both proposed.
+w:lumbini	Lumbinī	Lumbini|Lumbinī Grove|藍毘尼	27.4692	83.2758	sacred	india	-560	900	precise			Where the Buddha was born; Asoka's pillar stands there.
+w:uruvela	Uruvelā (Bodh Gaya)	Uruvela|Bodh Gaya|Bodhgaya|Bodh Gayā|Senānigama|優樓頻螺|優為羅	24.6959	84.9914	sacred	india	-500	1200	precise			Where the Buddha awoke, by the Nerañjarā river.
+w:neranjara	Nerañjarā river	Nerañjarā|Neranjara|Nairañjanā|Niranjana|Phalgu|尼連禪	24.70	85.00	water	india			rough			The river at Uruvelā (the Lilajan, upper Phalgu).
+w:gaya	Gayā	Gaya|Gayāsīsa|Gaya Head|伽耶	24.79	85.00	settlement	india	-500		precise			A town and pilgrimage place near Uruvelā.
+w:isipatana	Isipatana (Sarnath)	Isipatana|Sarnath|Sārnāth|Deer Park at Isipatana|Ṛṣipatana|鹿野苑|仙人住處鹿野苑|仙人鹿野苑	25.3811	83.0246	sacred	india	-500	1200	precise			The deer park near Bārāṇasī where the Buddha first taught.
+w:baranasi	Bārāṇasī (Varanasi)	Varanasi|Baranasi|Benares|Banaras|Benāres|Kashi city|波羅奈|波羅㮈|波羅柰	25.3176	82.9739	settlement	india	-800		precise			Capital of Kāsi on the Ganges, a holy city of the Vedas and the epics.
+w:kasi	Kāsi	Kasi|Kāśī|Kashi|Kāsis|迦尸	25.5	82.8	region	india			rough			The kingdom around Bārāṇasī, by the Buddha's time part of Kosala.
+w:kosala	Kosala	Kosalan|Kosalans|Kośala|Koshala|Kosalas|拘薩羅|憍薩羅	27.0	82.3	region	india			rough			The kingdom of Pasenadi (capital Sāvatthī), earlier of the Ikshvakus (Ayodhyā).
+w:magadha	Magadha	Magadhan|Magadhans|Magadhas|摩竭陀|摩揭陀|摩竭	25.0	85.5	region	india			rough			The kingdom of Bimbisāra (capital Rājagaha, later Pāṭaliputta).
+w:vajji	Vajji (Vṛji)	Vajjis|Vajjian|Vajjians|Vṛji|Vrijji|跋耆	26.0	85.4	region	india			rough			The confederacy north of the Ganges, capital Vesālī.
+w:malla	Malla	Mallas|Mallian|Mallians|末羅	26.75	83.7	region	india			rough			The Mallas' country, with Kusinārā and Pāvā.
+w:kusinara	Kusinārā	Kusinara|Kuśinagara|Kushinagar|Kusinagara|拘尸那|拘尸那竭|拘夷那竭	26.7410	83.8880	settlement	india	-500	1200	precise			Where the Buddha died (Kushinagar).
+w:pava	Pāvā	Pava|Pāpā|波婆	26.87	84.04	settlement	india	-500		rough			A Malla town where the Buddha ate his last meal; Fazilnagar is proposed.
+w:kosambi	Kosambī	Kosambi|Kauśāmbī|Kaushambi|Ghosita's Monastery|拘睒彌|憍賞彌	25.3383	81.3895	settlement	india	-700	600	precise			Capital of the Vaṁsas on the Yamunā.
+w:ayodhya	Ayodhyā (Sāketa)	Ayodhya|Saketa|Sāketa|Oudh|Awadh|娑祇多|沙祇	26.7956	82.1943	settlement	india	-600		precise			Rāma's capital on the Sarayū; Sāketa in the Pali texts.
+w:campa	Campā	Campa|Champa|Champā|瞻波	25.25	86.95	settlement	india	-600		rough			Capital of Aṅga on the Ganges (Champanagar near Bhagalpur).
+w:anga	Aṅga	Anga|Aṅgas|Angas|Angas|鴦伽	25.2	87.0	region	india			rough			The kingdom east of Magadha, capital Campā.
+w:nalanda	Nāḷandā	Nalanda|Nālandā|Nāḷandā|那爛陀	25.1357	85.4434	settlement	india	-500	1200	precise			A town near Rājagaha, later the great monastery.
+w:pataliputta	Pāṭaliputta	Pataliputta|Pāṭaliputra|Pataliputra|Patna|Pāṭaligāma|Pataligama|Kusumapura|華氏城|巴連弗									!59978	Capital of Magadha from the 5th century BC, and of the Mauryas.
+w:ujjeni	Ujjenī	Ujjeni|Ujjain|Ujjayinī|Ujjayini									!59972	Capital of Avanti.
+w:avanti	Avantī	Avanti|Avantī|阿槃提	23.0	75.8	region	india			rough			The kingdom of western central India, capital Ujjenī.
+w:mathura	Mathurā	Mathura|Madhurā|Madhura|Muttra|摩偷羅									!59931	Capital of the Sūrasenas on the Yamunā; Krishna's birthplace.
+w:takkasila	Takkasilā (Taxila)	Takkasila|Takkasilā|Takṣaśilā|Takshashila									60083	The great city of Gandhāra.
+w:gandhara	Gandhāra	Gandhara|Gandhāras|Gandharas|乾陀羅|犍陀羅	34.0	72.0	region	india			rough			The land of the Kabul and Swat rivers and Peshawar.
+w:kamboja	Kamboja	Kambojas|Kambojā	34.5	70.5	region	india			rough			A people of the northwest, beyond Gandhāra.
+w:kuru	Kuru	Kurus|Kuru country|Kurujāṅgala|拘樓	29.5	77.2	region	india			rough			The land of the Kurus between the Yamunā and the Sarasvatī.
+w:kammasadhamma	Kammāsadhamma	Kammasadhamma|Kammāsadamma|劍磨瑟曇	28.6	77.2	settlement	india			rough	buddhist		The Kurus' market town where the Buddha taught the Satipaṭṭhāna; the site is not known.
+w:kurukshetra	Kurukṣetra	Kurukshetra|Kurukṣetra|Kurukhetra|Kurukhet|Kurukhaet|Kurkhet	29.9695	76.8783	land	india			precise			The plain of the Bharata war in the Mahābhārata.
+w:hastinapura	Hastināpura	Hastinapura|Hastinapur|Hastināpur|Hastinapuram|Hatthipura|Gajasahvaya	29.1612	78.0083	settlement	india	-1000		precise			Capital of the Kurus in the Mahābhārata.
+w:indraprastha	Indraprastha	Indraprastha|Indapatta|Indapattha|Khandavaprastha|Khāṇḍavaprastha	28.6094	77.2437	settlement	india			rough			The Pāṇḍavas' capital (Purana Qila in Delhi is the usual identification).
+w:panchala	Pañcāla	Panchala|Pancala|Pañcāla|Panchalas|Pancalas|Pañcālas|般闍羅	27.6	79.5	region	india			rough			The kingdom of Drupada and Draupadī, between the Ganges and the Yamunā.
+w:kampilya	Kāmpilya	Kampilya|Kampilla|Kampila|Kāmpilla	27.62	79.28	settlement	india			rough			Capital of southern Pañcāla (Kampil).
+w:matsya	Matsya	Matsyas|Maccha|Macchas	27.4	76.2	region	india			rough			King Virāṭa's kingdom (Bairat, Rajasthan).
+w:dvaraka	Dvārakā	Dwaraka|Dvaraka|Dwarka|Dwarakā|Dvaravati|Dwarika|Duaarikaa|Dwaarikaa	22.2376	68.9674	settlement	india			rough			Krishna's city by the western sea.
+w:madra	Madra	Madras|Madrakas|Madda|Maddas	32.4	74.5	region	india			rough	hindu		The kingdom of Śalya in the Punjab, capital Sāgala.
+w:kekaya	Kekaya	Kekayas|Kaikeyas	32.5	73.0	region	india			rough			Kaikeyī's homeland in the northwest.
+w:sagala	Sāgala	Sagala|Sāgala|Sakala|Sialkot|Śākala	32.49	74.53	settlement	india			precise			Capital of the Madras, later of Menander (Milinda).
+w:sindhu	Sindhu (Indus)	Indus|Sindhu|Sindhu River|Indus River|辛頭河|信度河									59851	The Indus, and the land on it.
+w:ganga	Gaṅgā (Ganges)	Ganges|Ganga|Gaṅgā|Ganges River|Gangā|Gangaa|Bhagirathi|Bhāgīrathī|Jahnavi|Jāhnavī|恒河|恆河|恒伽									59822	The Ganges, holiest of rivers.
+w:yamuna	Yamunā	Yamuna|Jumna|Yamunā River|Jamuna|Jamunaa|Kalindi|閻牟那|遙扶那	26.5	79.5	water	india			rough			The Yamunā (Jumna), joining the Ganges at Prayāga.
+w:sarasvati	Sarasvatī	Sarasvati|Saraswati|Saraswatī|Sarasvatî|Sarasuti	29.6	75.5	water	india			rough	hindu		The holy river of the Vedas (and the goddess of it); the Ghaggar–Hakra is the usual identification.
+w:sarayu	Sarayū	Sarayu|Sarabhū|Sarabhu|Ghaghara|Ghaghra|Sarju|薩羅遊	26.79	82.20	water	india			rough			The river at Ayodhyā (the Ghaghara).
+w:aciravati	Aciravatī	Aciravati|Aciravatī|Rapti|阿夷羅婆提	27.30	82.60	water	india			rough			The river by Sāvatthī (the Rapti).
+w:godavari	Godāvarī	Godavari|Godāvarī|Godavarī|Godaavari	18.9	78.5	water	india			rough			The great river of the Deccan.
+w:narmada	Narmadā	Narmada|Narmadā|Nerbudda|Narbada	22.5	76.5	water	india			rough			The river between north and south India.
+w:gomati	Gomatī	Gomati|Gomatī|Gumti	26.3	81.8	water	india			rough	hindu		The Gomti, a tributary of the Ganges.
+w:himalaya	Himālaya	Himalayas|Himalaya|Himavant|Himavat|Himavan|Himavān|Himālaya|Himalayan|Himaalaya|雪山	30.0	81.0	land	india			rough			The snowy mountains north of India.
+w:vindhya	Vindhya	Vindhyas|Vindhya Mountains|Vindhya mountain|Viñjha|Vindhyachal	23.5	78.5	land	india			rough			The hills between the Ganges plain and the Deccan.
+w:kailasa	Kailāsa	Kailasa|Kailash|Kailāsa|Mount Kailash|Kailas	31.0675	81.3119	land	india			precise			Śiva's mountain in Tibet.
+w:lanka	Laṅkā	Lanka|Laṅkā|Ceylon|Sri Lanka|Sinhala|Sīhaḷa|Sangladeep|Sangladip|師子國									50298	Rāvaṇa's island kingdom, traditionally Sri Lanka.
+w:kishkindha	Kiṣkindhā	Kishkinda|Kishkindha|Kiṣkindhā|Kishkindhā	15.35	76.48	settlement	india			rough			The monkey kingdom of Vāli and Sugrīva, placed at Hampi (Anegundi).
+w:pampa	Pampā lake	Pampa|Pampā|Pampa lake	15.343	76.471	water	india			rough	hindu		The lake near Kiṣkindhā (Pampa Sarovar).
+w:chitrakuta	Citrakūṭa	Chitrakuta|Chitrakoot|Citrakūṭa|Chitrakūta	25.18	80.87	land	india			rough			The hill where Rāma lived in exile.
+w:dandaka	Daṇḍaka forest	Dandaka|Dandakaranya|Daṇḍakāraṇya|Dandaka forest|Dandakaranya forest	19.5	81.5	land	india			rough			The forest of Rāma's exile, south of the Vindhyas.
+w:panchavati	Pañcavaṭī	Panchavati|Pancavati|Pañcavaṭī	20.0069	73.7922	sacred	india			rough			Rāma's hermitage on the Godāvarī (Nashik).
+w:janasthana	Janasthāna	Janasthana	20.0	73.8	region	india			rough	hindu		The forest of Khara and Dūṣaṇa near Pañcavaṭī.
+w:mithila	Mithilā	Mithila|Mithilā|Janakpur|Janakapura	26.7288	85.9263	settlement	india			rough			Capital of Videha, King Janaka's city (Janakpur).
+w:videha	Videha	Videhas	26.5	86.0	region	india			rough			King Janaka's kingdom.
+w:prayaga	Prayāga	Prayag|Prayaga|Prayāga|Prayagraj|Allahabad|Payāga|Praag|Prayaag	25.4358	81.8463	sacred	india			precise			Where the Ganges and the Yamunā meet.
+w:sringaverapura	Śṛṅgaverapura	Sringaverapura|Shringaverapura|Sringibera	25.6	81.65	settlement	india			rough			Guha's town where Rāma crossed the Ganges.
+w:nandigrama	Nandigrāma	Nandigram|Nandigrama	26.67	82.15	settlement	india			rough			Where Bharata ruled in Rāma's name.
+w:kanyakubja	Kaṇṇakujja (Kanauj)	Kanauj|Kannauj|Kanyakubja|Kaṇṇakujja|Kannakujja	27.0514	79.9136	settlement	india			precise			An old city on the Ganges.
+w:sankassa	Saṅkassa	Sankassa|Saṅkassa|Sankasya|Sankisa|僧伽施	27.3317	79.2706	sacred	india			precise			Where the Buddha came down from the heaven of the Thirty-Three.
+w:cedi	Ceti	Cetis|Cedi|Chedi|Chedis	24.5	80.0	region	india			rough			A kingdom south of the Yamunā.
+w:vamsa	Vaṁsa (Vatsa)	Vamsa|Vaṁsa|Vatsa|Vatsas|Vaṁsas	25.4	81.4	region	india			rough			The kingdom of Udena, capital Kosambī.
+w:surasena	Sūrasena	Surasena|Sūrasena|Shurasena|Sūrasenas	27.5	77.7	region	india			rough			The kingdom around Mathurā.
+w:kalinga	Kaliṅga	Kalinga|Kaliṅga|Kalingas	20.0	85.0	region	india			rough			The kingdom on the eastern coast (Odisha).
+w:vanga	Vaṅga	Vanga|Vaṅga|Vangas|Bengal	23.5	89.0	region	india			rough			Bengal.
+w:natika	Ñātika (Nādika)	Ñātika|Natika|Nātika|Nadika|Nādika|Brick Hall at Ñātika	25.8	85.25	settlement	india			rough	buddhist		A village of the Vajjis between Koṭigāma and Vesālī; the site is not known.
+w:kotigama	Koṭigāma	Kotigama|Koṭigāma	25.65	85.2	settlement	india			rough	buddhist		A Vajjian village on the north bank of the Ganges.
+w:alavi	Āḷavī	Alavi|Āḷavī|阿羅毘	26.55	80.6	settlement	india			rough	buddhist		A town between Sāvatthī and Rājagaha; Newal (near Kanpur) is one proposal.
+w:sumsumaragira	Suṁsumāragira	Sumsumaragira|Suṁsumāragira|Crocodile Hill	25.12	82.87	settlement	india			rough	buddhist		Capital of the Bhaggas (near Chunar).
+w:gokula	Gokula	Gokul|Gokula|Gokal	27.4384	77.7206	settlement	india			precise			Where Krishna grew up, across the Yamunā from Mathurā.
+w:vrindavan	Vṛndāvana	Vrindavan|Vrindaban|Brindaban|Bindraban|Brindaaban|Vrindaavan|Bindraaban|Brindavan	27.5650	77.6593	sacred	india			precise			The woods of Krishna's youth by the Yamunā.
+w:puri	Jagannātha Purī	Jagannath|Jagannath Puri|Jagannaath	19.8048	85.8179	sacred	india			precise	sikh		The temple of Jagannātha on the Bay of Bengal.
+w:haridvara	Haridvāra	Hardwar|Haridwar|Haridvar|Hardvaar	29.9457	78.1642	sacred	india			precise			Where the Ganges leaves the mountains.
+# Vedic rivers (Rigveda, Griffith's spellings)
+w:parushni	Paruṣṇī (Ravi)	Parushni|Parushṇî|Paruṣṇī|Ravi|Raavi|Iravati									!59838	The Ravi, where the Battle of the Ten Kings was fought.
+w:vipas	Vipāś (Beas)	Vipas|Vipâṣ|Vipāś|Beas									!59839	The Beas.
+w:sutudri	Śutudrī (Sutlej)	Sutudri|Ṣutudrî|Śutudrī|Sutlej|Satluj|Zaradros|Shatadru	30.95	75.85	water	india			rough			The Sutlej.
+w:asikni	Asiknī (Chenab)	Asikni|Asiknî|Chenab|Chandrabhaga|Acesines|Akesines	32.4	73.9	water	india			rough			The Chenab.
+w:vitasta	Vitastā (Jhelum)	Vitasta|Vitastâ|Jhelum|Jehlam									59837	The Jhelum (Greek Hydaspes).
+w:kubha	Kubhā (Kabul river)	Kubha|Kubhâ|Kabul River|Cophen|Kophen	34.0	71.6	water	india			rough			The Kabul river.
+w:suvastu	Suvāstu (Swat)	Suvastu|Suvâstu|Swat River|Soastos	34.6	72.3	water	india			rough			The Swat river.
+w:drishadvati	Dṛṣadvatī	Drishadvati|Dṛṣadvatî|Drsadvati|Dṛṣadvatī	29.7	76.5	water	india			rough			A Vedic river beside the Sarasvatī (perhaps the Chautang).
+w:kabul	Kabul	Kabul|Kābul|Kaabul									59885	Kabul.
+# --- Punjab: the Sikh Gurus ---
+w:talwandi	Talwandi (Nankana Sahib)	Talwandi|Nankana|Nankana Sahib|Rai Bhoi di Talwandi|Raibhoi	31.4492	73.7069	settlement	punjab	1469		precise			Guru Nanak's birthplace.
+w:sultanpur	Sultanpur Lodhi	Sultanpur|Sultanpur Lodhi|Sultaanpur	31.2160	75.1960	settlement	punjab	1490		precise			Where Guru Nanak worked and had his call by the Bein river.
+w:kartarpur	Kartarpur	Kartarpur|Kartaarpur	32.0874	75.0172	sacred	punjab	1504		precise			The village Guru Nanak founded on the Ravi, where he spent his last years.
+w:khadur	Khadur Sahib	Khadur|Khadoor|Khadur Sahib	31.4080	75.0920	sacred	punjab	1539		precise			Guru Angad's town.
+w:goindval	Goindval	Goindval|Goindwal|Goindwal Sahib|Goindvaal	31.3690	75.1460	sacred	punjab	1546		precise			Guru Amar Das's town, with its baoli.
+w:amritsar	Amritsar (Ramdaspur)	Amritsar|Ramdaspur|Raamdaaspur|Chak Ramdas|Harmandir|Harimandir|Harimandar|Golden Temple|Darbar Sahib	31.6200	74.8765	sacred	punjab	1574		precise			Guru Ram Das's town and pool; the Adi Granth was installed in the Harmandir in 1604.
+w:tarntaran	Tarn Taran	Tarn Taran|Tarntaran	31.4519	74.9278	sacred	punjab	1590		precise			Guru Arjan's town and tank.
+w:kiratpur	Kiratpur	Kiratpur|Kiratpur Sahib	31.1813	76.5700	sacred	punjab	1627		precise			Founded by Guru Hargobind.
+w:anandpur	Anandpur	Anandpur|Anandpur Sahib|Anadpur|Anandpuri	31.2393	76.4996	sacred	punjab	1665		precise			Guru Tegh Bahadur's and Guru Gobind Singh's town, where the Khalsa was founded (1699).
+w:paonta	Paonta	Paonta|Paonta Sahib|Paunta	30.4385	77.6243	sacred	punjab	1685		precise			Where Guru Gobind Singh wrote much of the Dasam Granth.
+w:bhangani	Bhangani	Bhangani|Bhangaani	30.45	77.65	land	punjab	1688		rough			Guru Gobind Singh's first battle (1688), told in the Bachittar Natak.
+w:chamkaur	Chamkaur	Chamkaur|Chamkaur Sahib|Chamkor	30.8915	76.4263	site	punjab	1704		precise			The battle of 1704 where the Guru's elder sons fell.
+w:muktsar	Muktsar (Khidrana)	Muktsar|Khidrana|Khidrane	30.4741	74.5163	sacred	punjab	1705		precise			The battle of the Forty Liberated (1705).
+w:damdama	Damdama Sahib (Talwandi Sabo)	Talwandi Sabo|Damdama|Damdama Sahib|Sabo ki Talwandi	29.9864	75.0874	sacred	punjab	1705		precise			Where Guru Gobind Singh completed the final recension of the Guru Granth Sahib.
+w:nanded	Nanded (Hazur Sahib)	Nanded|Hazur Sahib|Abchalnagar|Abchal Nagar	19.1520	77.3120	sacred	india	1708		precise			Where Guru Gobind Singh died (1708).
+w:lahore	Lahore	Lahore|Lahaur|Lahor|Lohkot	31.5820	74.3290	settlement	punjab	1000		precise			The Mughal city of the Punjab, where Guru Arjan was put to death (1606).
+w:delhi	Delhi	Delhi|Dilli|Dehli|Dihli	28.6560	77.2410	settlement	india	1000		precise			The Sultanate and Mughal capital.
+w:sirhind	Sirhind	Sirhind|Sarhind	30.6436	76.3849	settlement	punjab	1100		precise			Where Guru Gobind Singh's younger sons were killed (1704).
+w:multan	Multan	Multan|Mooltan|Multaan|Mulasthana	30.1975	71.4687	settlement	punjab			precise			An old city of the lower Punjab.
+w:kashmir	Kashmir	Kashmir|Kashmeer|Kasmir|Kaśmīra|Kashmira|Kasmira	34.08	74.8	region	india			rough			The valley of the upper Jhelum.
+w:punjab	Punjab	Punjab|Panjab|Panjaab|Pañjāb	31.0	74.5	region	punjab			rough			The land of the five rivers.
+# --- China: the Chinese classics (Legge's English and the Chinese) ---
+w:lu	Lu	Lû|Lu|魯|魯國|Qufu|Ch'ü-fu|曲阜	35.5966	116.9910	region	china	-1046	-256	precise	china		Confucius's state; the point is its capital Qufu.
+w:qi	Qi	Ch'î|Ch'i|Qi|Ts'î|齊|齊國|臨淄|Linzi	36.86	118.35	region	china	-1046	-221	precise	china		The great state east of Lu; the point is its capital Linzi.
+w:wei	Wei (衛)	Wei|衛|衛國|帝丘	35.70	115.00	region	china	-1040	-209	rough	china		The state where Confucius stayed longest in his travels; the point is its capital Diqiu (Puyang).
+w:chen	Chen	Ch'an|Ch'ăn|Chen|陳|陳國	33.73	114.88	region	china	-1046	-479	rough	china		A small state where Confucius ran short of food; capital Wanqiu (Huaiyang).
+w:cai	Cai	Ts'ai|Cai|蔡|蔡國	33.26	114.27	region	china	-1046	-447	rough	china		A small state (Shangcai).
+w:song	Song	Sung|Song|宋|宋國	34.37	115.59	region	china	-1046	-286	rough	china		The state of the Shang kings' heirs; capital Shangqiu.
+w:chu	Chu	Ch'û|Ch'u|Chu|楚|楚國|荊楚	30.43	112.16	region	china	-1030	-223	rough	china		The great southern state; the point is its capital Ying (Jinancheng).
+w:jin	Jin	Tsin|Jin|晉|晉國	35.62	111.35	region	china	-1033	-376	rough	china		The great northern state; capital Xintian (Houma).
+w:qin	Qin	Ch'in|Qin|秦|秦國	34.33	108.70	region	china	-900	-207	rough	china		The western state that unified China in 221 BC; capital Xianyang.
+w:zheng	Zheng	Zheng|鄭|鄭國|鄭聲	34.39	113.73	region	china	-806	-375	rough	china		A central state (Xinzheng), known for its music.
+w:yan	Yan	燕人|燕王|燕國|伐燕|取燕	39.61	116.0	region	china	-1046	-222	rough	china		The northeastern state (near Beijing), conquered by Qi in Mencius's time.
+w:wu	Wu	吳|吳國|吳王	31.30	120.62	region	china	-585	-473	rough	china		The state of the lower Yangtze; capital Gusu (Suzhou).
+w:yue	Yue	越人|越國|於越	30.00	120.58	region	china	-500	-306	rough	china		The state south of Wu; capital Kuaiji (Shaoxing).
+w:teng	Teng	滕|滕國|滕文公	35.08	117.15	region	china	-1046	-414	rough	china		A small state whose duke asked Mencius about government.
+w:xue	Xue	薛	34.83	117.25	region	china	-1046	-418	rough	china		A small state south of Teng.
+w:zou	Zou	鄒|騶|Tsâu|Tsau	35.40	116.97	region	china	-1046	-261	rough	china		Mencius's home state.
+w:liang	Liang (Wei 魏)	梁|魏|大梁|梁惠王|Liang	34.79	114.35	region	china	-403	-225	rough	china		The state of Wei, called Liang after its capital Daliang (Kaifeng), whose King Hui Mencius met.
+w:zhao	Zhao	趙|趙國	36.60	114.48	region	china	-403	-222	rough	china		A northern state, capital Handan.
+w:luoyang	Luoyang (Chengzhou)	成周|洛邑|雒邑|洛|雒|Luoyang|Loyang|Chau|Chou	34.68	112.45	settlement	china	-1036		rough	china		The Zhou kings' eastern capital, the royal court of Confucius's day.
+w:haojing	Haojing (Zongzhou)	鎬京|鎬|宗周|豐鎬	34.23	108.77	settlement	china	-1046	-771	rough	china		The Western Zhou capital near Xi'an.
+w:qishan	Mount Qi (Zhouyuan)	岐|岐山|岐周|岐下	34.48	107.88	land	china	-1150		rough	china		The Zhou people's homeland under King Tai.
+w:anyang	Yin (Anyang)	殷商|商邑|大邑商|殷墟	36.12	114.32	settlement	china	-1300	-1046	precise	china		The last Shang capital.
+w:taishan	Mount Tai	泰山|太山|T'âi|T'ai|Mount T'ai|Taishan|Tai Shan	36.2565	117.1008	land	china			precise	china		The sacred eastern mountain, north of Lu.
+w:yellowriver	Yellow River	河|黃河|Yellow River	34.9	113.6	water	china			rough	china		"The River": in early Chinese, 河 is the Yellow River.
+w:yangtze	Yangtze	江|長江|Yangtze|Yangzi	30.6	114.3	water	china			rough	china		"The Jiang": in early Chinese, 江 is the Yangtze.
+w:hanriver	Han river	漢|漢水|漢廣	32.0	112.1	water	china			rough	china		The Han, the great northern tributary of the Yangtze.
+w:huai	Huai river	淮|淮水|Huai	32.9	117.4	water	china			rough	china		The Huai.
+w:si	Si river	泗|泗水	35.62	117.0	water	china			rough	china		The river by Qufu.
+w:yi	Yi river	沂	35.56	116.98	water	china			rough	china		The stream near Qufu where Zeng Xi wished to bathe (Analects 11.26).
+w:wen	Wen river	汶|汶水|汶上	35.9	116.8	water	china			rough	china		The river on the border of Lu and Qi.
+w:shouyang	Mount Shouyang	首陽|首陽山|Shâu-yang|Shau-yang	34.85	110.4	land	china			rough	china		Where Boyi and Shuqi starved.
+w:kuang	Kuang	K'wang|K'wâng	35.2	114.68	settlement	china			rough	china		Where Confucius was threatened (Analects 9.5).
+# --- Arabia: the Qur'an and hadith ---
+w:mecca	Mecca	Mecca|Makkah|Makka|Makkah al-Mukarramah|Bakka|Becca|Bakkah|Umm al-Qura|Mother of the Cities|Mother of the Towns|Mother of Cities	21.4267	39.8256	settlement	arabia			precise			The Prophet's city and the place of the pilgrimage.
+w:kaaba	The Kaʿba	Ka'ba|Ka'bah|Kaaba|Kaabah|Kaba|Sacred Mosque|Masjid al-Haram|Al-Masjid al-Haram|Inviolable Place of Worship|Inviolable Mosque|Sacred House|Ancient House|Holy House|Hijr Isma'il|Al-Hatim|Black Stone|Zamzam	21.42252	39.82621	sacred	arabia			precise	islam		The house at the centre of the Sacred Mosque in Mecca.
+w:safa	Ṣafā and Marwa	Safa|As-Safa|Al-Safa|As-Safā|Marwa|Marwah|Al-Marwa|Al-Marwah	21.4237	39.8274	sacred	arabia			precise	islam		The two hills of the pilgrims' running, by the Kaʿba.
+w:mina	Minā	Mina|Muna|Mena	21.4133	39.8933	sacred	arabia			precise	islam		The valley of the pilgrims' camp and the stoning.
+w:muzdalifa	Muzdalifa	Muzdalifa|Muzdalifah|Al-Muzdalifa|Al-Mash'ar al-Haram|Mash'ar al-Haram|Sacred Monument|Mashar al-Haram	21.3839	39.9370	sacred	arabia			precise	islam		Where the pilgrims spend the night after ʿArafāt.
+w:arafat	ʿArafāt	Arafat|Arafa|Arafah|'Arafat|'Arafah|Mount of Mercy|Jabal ar-Rahmah	21.3549	39.9841	sacred	arabia			precise	islam		The plain where the pilgrims stand on the ninth of Dhu al-Hijja.
+w:hira	Ḥirāʾ (the cave)	Hira|Hira'|Cave of Hira|Ghar Hira|Mount Hira|Jabal al-Nour|Jabal an-Nur	21.4576	39.8615	sacred	arabia			precise	islam		The cave where the first revelation came.
+w:thawr	Cave of Thawr	Thawr|Thaur|Cave of Thaur|Cave of Thawr|Mount Thawr	21.3772	39.8494	land	arabia			precise	islam		Where the Prophet and Abu Bakr hid on the way to Medina.
+w:tanim	al-Tanʿīm	Tan'im|At-Tan'im|At-Tanim|Tanim|Al-Tan'im	21.4646	39.7976	sacred	arabia			precise	islam		Where those in Mecca put on ihram for ʿumra (Masjid ʿAʾisha).
+w:medina	Medina (Yathrib)	Medina|Madina|Madinah|Al-Madina|Al-Madinah|Yathrib|Taiba|Tayba|Taibah|Medinah									!814688	The Prophet's city after the hijra (Greek Iathrippa).
+w:nabawi	The Prophet's Mosque	Prophet's Mosque|Masjid an-Nabawi|Masjid al-Nabawi|Mosque of the Prophet|Rawda|Ar-Rawdah	24.4672	39.6112	sacred	arabia	622		precise	islam		The Prophet's mosque in Medina, with his tomb.
+w:quba	Qubāʾ	Quba|Quba'|Qubaa|Mosque of Quba	24.4393	39.6172	sacred	arabia	622		precise	islam		The first mosque, on the edge of Medina.
+w:baqi	al-Baqīʿ	Baqi' al-Gharqad|Baqi al-Gharqad|Baqi-ul-Gharqad|Baqi'-ul-Gharqad|Al-Baqi' cemetery|Jannat al-Baqi	24.4672	39.6164	site	arabia	622		precise	islam		The cemetery of Medina.
+w:uhud	Uḥud	Uhud|Mount Uhud|Ohod|Uhad	24.5017	39.6130	land	arabia			precise	islam		The mountain north of Medina; the battle of 625.
+w:badr	Badr	Badr	23.7333	38.7667	site	arabia	624		precise	islam		The wells where the Muslims defeated Quraysh in 624.
+w:khaybar	Khaybar	Khaybar|Khaibar	25.6990	39.2910	settlement	arabia			precise			The oasis north of Medina taken in 628.
+w:fadak	Fadak	Fadak|Fidak	25.997	40.47	settlement	arabia			rough	islam		An oasis north of Khaybar (al-Ḥāʾiṭ).
+w:tabuk	Tabūk	Tabuk|Tabook	28.3838	36.5550	settlement	arabia			precise			The expedition of 630.
+w:hunayn	Ḥunayn	Hunain|Hunayn|Honain	21.52	40.08	land	arabia	630		rough	islam		The valley between Mecca and Ṭāʾif; the battle of 630.
+w:taif	Ṭāʾif	Taif|Ta'if|At-Taif|Al-Taif|At-Ta'if|Al-Ta'if	21.2703	40.4158	settlement	arabia			precise			The hill town east of Mecca.
+w:hudaybiya	al-Ḥudaybiya	Hudaibiya|Hudaybiya|Hudaybiyah|Hudaibiyah|Al-Hudaibiya|Al-Hudaybiya|Hudaibiya treaty	21.443	39.620	site	arabia	628		rough	islam		Where the truce of 628 was made.
+w:dhulhulaifa	Dhū al-Ḥulayfa	Dhul-Hulaifa|Dhul Hulaifa|Dhu al-Hulaifa|Dhul-Hulayfa|Dhu'l-Hulaifa|Dhu-l-Hulaifa|Dhu al-Hulayfah|Abyar Ali|Abyar 'Ali	24.4130	39.5430	sacred	arabia			precise	islam		Medina's mīqāt, where pilgrims put on ihram.
+w:juhfa	al-Juḥfa	Juhfa|Al-Juhfa|Al-Juhfah|Juhfah	22.70	39.14	sacred	arabia			rough	islam		The mīqāt for pilgrims from Syria and Egypt.
+w:qarn	Qarn al-Manāzil	Qarn al-Manazil|Qarn-al-Manazil|Qarn al-Manāzil|Qarnul-Manazil	21.633	40.427	sacred	arabia			rough	islam		The mīqāt for pilgrims from Najd.
+w:yalamlam	Yalamlam	Yalamlam	20.55	39.85	sacred	arabia			rough	islam		The mīqāt for pilgrims from Yemen.
+w:dhatirq	Dhāt ʿIrq	Dhat Irq|Dhat 'Irq|Dhat-i-Irq|Dhat-Irq	21.93	40.42	sacred	arabia			rough	islam		The mīqāt for pilgrims from Iraq.
+w:aqiq	al-ʿAqīq	Al-Aqiq|Wadi al-Aqiq|'Aqiq|Al-'Aqiq|Valley of 'Aqiq	24.45	39.58	water	arabia			rough	islam		The blessed valley west of Medina.
+w:najd	Najd	Najd|Nejd	25.0	44.5	region	arabia			rough			The highlands of central Arabia.
+w:hijaz	Ḥijāz	Hijaz|Hejaz|Al-Hijaz	23.5	39.0	region	arabia			rough			Western Arabia, with Mecca and Medina.
+w:tihama	Tihāma	Tihama|Tihamah	20.0	40.5	region	arabia			rough			The Red Sea coastal plain.
+w:yamama	al-Yamāma	Yamama|Al-Yamama|Yamamah|Al-Yamamah	24.15	47.30	region	arabia			rough			The region of central Arabia (al-Kharj).
+w:bahrayn	al-Baḥrayn (eastern Arabia)	Bahrain|Bahrayn|Al-Bahrain|Al-Bahrayn	25.5	49.8	region	arabia			rough	islam		The coast of eastern Arabia (al-Aḥsāʾ) and its islands.
+w:oman	ʿUmān	Oman|Uman|'Uman	22.5	57.5	region	arabia			rough			Southeastern Arabia.
+w:yemen	Yemen	Yemen|Al-Yaman|Yemenite|Yemenites	15.4	44.2	region	arabia			rough			Southwestern Arabia.
+w:sanaa	Ṣanʿāʾ	Sana'a|San'a|Sanaa|Sana'	15.3694	44.1910	settlement	arabia			precise			The highland city of Yemen.
+w:najran	Najrān	Najran|Nejran									!39286	The Christian town of the Yemen border (Greek Negrana).
+w:hadramawt	Ḥaḍramawt	Hadramawt|Hadramaut|Hadhramaut|Hadramout	15.9	48.8	region	arabia			rough			The valley country of southern Arabia.
+w:saba	Sabaʾ (Mārib)	Saba|Saba'|Sabaeans|Marib|Ma'rib|Mariaba	15.4202	45.3333	settlement	arabia	-1000	600	precise	islam		The kingdom of Sheba, capital Mārib, and its dam.
+w:ahqaf	al-Aḥqāf	Ahqaf|Al-Ahqaf|wind-curved sandhills|the Sand-dunes	17.5	50.0	land	arabia			rough	islam		The sands of the people of ʿĀd, traditionally in the south between Ḥaḍramawt and Oman.
+w:hijr	al-Ḥijr (Hegra)	Al-Hijr|Hegra|Mada'in Salih|Madain Salih|Thamud|Thamood|Thamudites	26.7917	37.9533	settlement	arabia	-100	300	precise	islam		The rock-cut town of the Nabataeans, home of Thamūd in the Qur'an.
+w:tayma	Taymāʾ	Taima|Tayma|Taima'									!814739	The oasis of north Arabia.
+w:dumatjandal	Dūmat al-Jandal	Dumat al-Jandal|Dumat-ul-Jandal|Dumatul-Jandal|Dumat al-Jundal	29.8117	39.8689	settlement	arabia			precise			The oasis on the road to Syria (Akkadian Adummatu).
+w:bostra	Buṣrā	Busra|Bosra|Busra al-Sham									678073	The Roman town of the Syrian border.
+w:muta	Muʾta	Mu'ta|Mutah|Mu'tah	31.0833	35.7000	site	levant	629		precise	islam		The battle of 629 against the Byzantines.
+w:sham	al-Shām (Syria)	Sham|Al-Sham|Ash-Sham|Shaam|Ash-Shaam	33.5	36.5	region	levant			rough	islam		Greater Syria.
+w:aqsa	Al-Aqṣā (Bayt al-Maqdis)	Bait-ul-Maqdis|Bayt al-Maqdis|Baitul Maqdis|Bait al-Maqdis|Al-Aqsa|Aqsa Mosque|Masjid al-Aqsa|Farthest Mosque|Ilya|Iliya|Aelia	31.7781	35.2354	sacred	levant			precise	islam		The Temple Mount in Jerusalem, the first qibla.
+w:judi	Mount Jūdī	Judi|Al-Judi|Mount Judi|Mount Al-Judi	37.37	42.35	land	mesopotamia			rough	islam		Where Noah's ark came to rest in the Qur'an (Cudi Dağı).
+w:tur	Mount Sinai (Ṭūr Sīnāʾ)	Tur Sinai|Tur Sinin|Mount Sinai|At-Tur|Tuwa|Towa|Sacred Valley Tuwa	28.5392	33.9750	land	egypt			precise	islam		The mountain of Moses (Jebel Musa).
+w:kufa	Kūfa	Kufa|Al-Kufa|Kufah|Al-Kufah	32.0300	44.4000	settlement	mesopotamia	638		precise			The garrison city of Iraq.
+w:basra	Baṣra	Basra|Al-Basra|Basrah|Al-Basrah	30.43	47.73	settlement	mesopotamia	636		precise			The garrison city of lower Iraq.
+w:madain	al-Madāʾin (Ctesiphon)	Mada'in|Al-Mada'in|Madain									893976	The Sasanian capital, taken in 637.
+w:iraq	ʿIrāq	Iraq|Al-Iraq|'Iraq	32.5	44.5	region	mesopotamia			rough	islam		Lower Mesopotamia.
+w:abyssinia	Abyssinia (al-Ḥabasha)	Abyssinia|Habasha|Al-Habasha|Habashah|Ethiopia|Abyssinians									39303	Where the first Muslim emigrants found refuge with the Negus (Aksum).
+w:nahom	Nahom	Nahom|Nihm	16.0	44.4	region	arabia			rough	lds		Where Ishmael was buried (1 Nephi 16:34); the Nihm tribal region of Yemen has been proposed.
+# --- Iran: the Avesta (Darmesteter's and Mills's English). Most identifications are proposals. ---
+w:airyanavaejah	Airyana Vaējah	Airyana Vaejah|Airyanem Vaejah|Airyana Vaego|Eran Vej|Eranvej|Airyanem Vaejo|Airyana Vaeja	41.5	60.5	region	iran			rough	avesta		The first and best of lands, home of the Aryans; Khwarazm is one proposal.
+w:sughdha	Sughdha (Sogdiana)	Sughdha|Sughdhas|Sughda|Sughdh									60058	The second land of Vendidad 1.
+w:mouru	Mouru (Merv)	Mouru|Margiana|Marv									961934	The third land of Vendidad 1.
+w:bakhdhi	Bakhdhi (Bactra)	Bakhdhi|Bakhdi|Balkh									961886	The fourth land of Vendidad 1, "with lofty banners".
+w:nisaya	Nisāya	Nisaya	37.95	58.21	settlement	iran			rough	avesta		The fifth land, "between Mouru and Bakhdhi"; Parthian Nisa is one proposal.
+w:haroyu	Haroyu (Areia, Herat)	Haroyu|Harōiva|Haraiva|Herat|Hari Rud									961874	The sixth land of Vendidad 1.
+w:vaekereta	Vaēkərəta	Vaekereta|Vaekeretha	34.5	69.2	region	iran			rough	avesta		The seventh land; Kabul or Gandhāra is proposed.
+w:urva	Urva	Urva	36.3	59.6	region	iran			rough	avesta		The eighth land, "rich in pastures"; Tus is one proposal.
+w:khnenta	Khnenta (Vehrkana, Hyrcania)	Khnenta|Vehrkana									942333	The ninth land of Vendidad 1.
+w:harahvaiti	Harahvaiti (Arachosia)	Harahvaiti|Haraxvaiti|Harauvati									59669	The tenth land of Vendidad 1 (Kandahar).
+w:haetumant	Haetumant (Helmand)	Haetumant|Haetumat|Helmand|Etymandros|Haetumant river	31.58	64.37	water	iran			rough			The eleventh land, the Helmand valley.
+w:ragha	Ragha (Rhagae, Ray)	Ragha|Rhagae|Rhages									903104	The twelfth land of Vendidad 1.
+w:chakhra	Chakhra	Chakhra	36.6	54.3	region	iran			rough	avesta		The thirteenth land; the site is not known.
+w:varena	Varena	Varena|Varna	36.5	52.5	region	iran			rough	avesta		The fourteenth land, "four-cornered"; Gilan or the Elburz is proposed.
+w:haptahindu	Hapta Hindu (the Seven Rivers)	Hapta Hindu|Hapta Hendu|Sapta Sindhu|Sapta Sindhava|Seven Rivers	31.0	73.5	region	india			rough			The fifteenth land: the Punjab, the Vedas' Sapta Sindhavaḥ.
+w:rangha	Rangha	Rangha|Raṅhā|Ranha	43.5	66.0	water	iran			rough	avesta		The sixteenth land, a mythic river; the Jaxartes (Syr Darya) is one proposal.
+w:vourukasha	Vouru-Kasha	Vouru-Kasha|Vourukasha|Vouru Kasha|Sea Vouru-Kasha	41.0	51.0	water	iran			rough	avesta		The cosmic sea; the Caspian is one proposal.
+w:kansaoya	Lake Kąsaoya (Hamun)	Kansaoya|Kasaoya|Kasava|Hamun|Lake Kasava|Kąsaoya	31.1	61.4	water	iran			rough	avesta		The lake of Sistan, where the last saviour will be born.
+w:ushidarena	Mount Ushi-darena	Ushi-darena|Ushidarena|Ushidhau|Ushi-darena mountain	30.99	61.37	land	iran			rough	avesta		The mountain of the Kingly Glory (Kuh-e Khwaja in Sistan is proposed).
+w:chaechasta	Lake Caēcasta (Urmia)	Chaechasta|Caecasta|Lake Urmia|Urmia	37.7	45.4	water	iran			rough			The lake of Kavi Husravah's victory, identified with Lake Urmia.
+w:haraberezaiti	Harā Bərəzaitī	Hara Berezaiti|Haraiti|Hara Berezaiti mountain|Haraiti Bareza|Elburz|Alborz	36.0	52.0	land	iran			rough	avesta		The world mountain; its name lives in the Elburz.
+w:daitya	Vanghuhi Dāityā	Daitya|Vanguhi Daitya|Vanghuhi Daitya|Good Daitya|Daityo	39.5	63.5	water	iran			rough	avesta		The river of Airyana Vaējah; the Oxus (Amu Darya) is one proposal.
+w:hukairya	Mount Hukairya	Hukairya	36.0	52.1	land	iran			rough	avesta		The peak from which Ardvi Sura Anahita flows (mythic).
+# --- The Latter-day Saint scriptures ---
+w:kirtland	Kirtland, Ohio	Kirtland|Kirtland Temple	41.6259	-81.3618	settlement	america	1831		precise	lds		Headquarters of the church 1831–38; the temple was dedicated in 1836.
+w:independence	Independence, Missouri	Independence|Jackson County|county of Jackson	39.0911	-94.4155	settlement	america	1827		precise	lds		Named in 1831 as the centre place of Zion.
+w:missouri	Missouri	Missouri	38.5	-92.5	region	america	1821		rough	lds		The land of Zion in the revelations of 1831.
+w:ohio	Ohio	Ohio	40.4	-82.9	region	america	1803		rough	lds		Where the church gathered in 1831.
+w:farwest	Far West, Missouri	Far West	39.7547	-94.0330	settlement	america	1836	1839	precise	lds		The Saints' town in Caldwell County, 1836–39.
+w:adamondiahman	Adam-ondi-Ahman	Adam-ondi-Ahman|Spring Hill	39.953	-93.98	settlement	america	1838		precise	lds		A settlement in Daviess County (D&C 116).
+w:nauvoo	Nauvoo, Illinois	Nauvoo|Nauvoo House|Commerce	40.5503	-91.3846	settlement	america	1839		precise	lds		The church's city 1839–46.
+w:carthage	Carthage, Illinois	Carthage|Carthage Jail|Carthage jail	40.4153	-91.1365	settlement	america	1833		precise	lds		Where Joseph and Hyrum Smith were killed in 1844 (D&C 135).
+w:liberty	Liberty Jail	Liberty Jail|Liberty, Clay county	39.2461	-94.4191	site	america	1833		precise	lds		Where Joseph Smith was held in 1838–39 (D&C 121–123).
+w:fayette	Fayette, New York	Fayette	42.88	-76.82	settlement	america	1800		rough	lds		Where the church was organized in 1830, at the Whitmer farm.
+w:palmyra	Palmyra, New York	Palmyra	43.0639	-77.2333	settlement	america	1789		precise	lds		Joseph Smith's home town.
+w:manchester	Manchester, New York	Manchester	43.04	-77.24	settlement	america	1821		rough	lds		Where the Smith farm and the Sacred Grove are.
+w:harmony	Harmony, Pennsylvania	Harmony	41.962	-75.558	settlement	america	1787		rough	lds		Where most of the Book of Mormon was translated.
+w:susquehanna	Susquehanna River	Susquehanna	41.95	-75.60	water	america			rough	lds		Where the priesthood was restored (1829).
+w:colesville	Colesville, New York	Colesville	42.17	-75.70	settlement	america	1795		rough	lds		An early branch of the church.
+w:cumorah	Hill Cumorah	Cumorah|Hill Cumorah	42.9667	-77.2245	land	america			rough	lds		The hill near Palmyra where Joseph Smith received the plates; whether it is the Book of Mormon's Cumorah is debated.
+# --- Rabbinic, Coptic and other names the translations use ---
+w:nehardea	Nehardea	Nehardea|Neharde'a|Nehardaa	33.38	43.62	settlement	mesopotamia	-200	700	rough			A centre of Babylonian Jewish learning on the Euphrates (near Anbar).
+w:pumbedita	Pumbedita	Pumbedita|Pumbeditha|Pum Beditha									894043	The academy of Pumbedita (Fallujah/Anbar).
+w:mahoza	Meḥoza	Mahoza|Meḥoza|Mehoza|Mechoza									894178	Rava's city by Ctesiphon.
+w:sura	Sura	Sura|Matta Mehasya|Mata Meḥasya|Mata Mehasya	32.05	44.40	settlement	mesopotamia	200	1000	rough	jewish		The academy of Rav, on the Euphrates near al-Ḥīra.
+w:yavneh	Yavneh	Yavneh|Yavne|Jabneh|Jamnia|Iamneia	31.877	34.739	settlement	levant			precise			Where the sages gathered after 70.
+w:bneibrak	Bnei Brak	Bnei Brak|Benei Berak|Bene Berak|Beneberak	32.0833	34.8333	settlement	levant			precise			Rabbi Akiva's town.
+w:beitshearim	Beit She'arim	Beit She'arim|Bet She'arim|Beth Shearim|Beit Shearim	32.7047	35.1281	settlement	levant	-100	400	precise			Seat of the Sanhedrin under Rabbi Judah and its necropolis.
+w:tzippori	Tzippori	Tzippori|Tzipori|Zippori|Sepphoris									678387	Rabbi Judah ha-Nasi's city, where the Mishnah was completed.
+w:tiberias	Tiberias	Tveria|Teverya									678431	Where the Jerusalem Talmud was compiled.
+w:lod	Lod	Lod|Lydda									687953	A centre of the sages.
+w:betar	Beitar	Beitar|Betar|Bethar	31.7303	35.1356	site	levant	-1000	135	precise			Bar Kokhba's last stronghold (135).
+w:whitemonastery	White Monastery (Atripe)	White Monastery|Atripe|Deir Anba Shenouda|Deir al-Abyad|Deir el-Abiad	26.5458	31.6417	sacred	egypt	350	1500	precise			Shenoute's monastery near Sohag.
+w:nagHammadi	Nag Hammadi	Nag Hammadi|Jabal al-Tarif	26.0590	32.2410	site	egypt			rough			Where the Nag Hammadi codices were found in 1945.
+w:scetis	Scetis (Wadi el-Natrun)	Scetis|Scete|Skete|Shiet|Shihet|Wadi Natrun|Wadi el-Natrun|Wadi al-Natrun	30.35	30.35	sacred	egypt	330		rough			The desert of the monks west of the Delta.
+w:nitria	Nitria	Nitria|Mount of Nitria|Pernouj	30.65	30.35	sacred	egypt	330		rough			The monks' mountain south of Alexandria (al-Barnuji).
+w:pbow	Pbow	Pbow|Pbou|Phbow									756540	Pachomius's great monastery.
+w:tabennesi	Tabennesi	Tabennesi|Tabennese|Tabennisi	26.13	32.39	sacred	egypt	320		rough			Pachomius's first monastery.
+w:cairogenizah	Cairo Genizah (Ben Ezra Synagogue)	Cairo Genizah|Genizah|Ben Ezra Synagogue	30.0058	31.2310	sacred	egypt	882		precise			Where the Damascus Document and other manuscripts were found in 1896.
+w:murabbaat	Wadi Murabbaʿat	Murabba'at|Wadi Murabba'at|Muraba'at	31.57	35.37	site	levant			rough			Caves with Bar Kokhba letters and biblical scrolls.
+w:nahalhever	Naḥal Ḥever	Nahal Hever|Naḥal Ḥever|Cave of Letters|Cave of Horror	31.42	35.36	site	levant			rough			Caves of the Bar Kokhba refugees, with the Greek Minor Prophets scroll.
+w:nahalseelim	Naḥal Ṣeʾelim	Nahal Se'elim|Naḥal Ṣeʾelim	31.37	35.33	site	levant			rough			Caves with documents of the Bar Kokhba revolt.
+w:khirbetmird	Khirbet Mird (Hyrcania)	Khirbet Mird|Mird									687923	The Hasmonean fortress, later a monastery, with Greek, Syriac and Arabic manuscripts.
+
