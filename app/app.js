@@ -186,13 +186,34 @@ function articlesHtml(a){
   return h;
 }
 
-function openApp(url,name){
-  var m=/^greekreader:\/\/cite\?w=([^&]+)&r=([^&]+)/.exec(url);   // dictionary articles (pipeline/articles.py) cite Greek Reader's way
-  if(m&&WK){var u=citeUrl(decodeURIComponent(m[1]),decodeURIComponent(m[2])); if(u){url=u; name="Ancient Texts"}}
-  if(window.AMNative){if(!AMNative.openUrl(url)) toast(name+" isn't installed on this Mac. Its Mac app is the .dmg on the app's GitHub \"app\" release.",5000); return}   // Mac app (mac/)
-  if(!NATIVE){toast(name+" opens from the Android or Mac app.",3500); return}
+// A Bible verse opens in Greek Bible; where Greek Bible isn't installed, in Ancient Texts (its Go to). Every other text
+// opens in Ancient Texts, and on Perseus where Ancient Texts doesn't have it.
+var GB_PKG="org.david.greeknt";                             // Greek Bible's Android package (greek-bible android/)
+function goUrl(o,heb){                                      // OSIS (John.4.5) -> Ancient Texts Go to, OT in Hebrew numbering
+  var p=o.split("."), q=heb||(p[0]+" "+p[1]+(p[2]?":"+p[2]:""));
+  return "ancienttexts://goto?q="+encodeURIComponent(q);
+}
+function launch(url,name){
+  if(window.AMNative) return AMNative.openUrl(url);         // Mac app (mac/): false when no app takes the link
   try{location.href=url}catch(e){}
   setTimeout(function(){if(document.visibilityState==="visible") toast("If nothing opened, "+name+" isn't installed or is too old.",3500)},1500);
+  return true;
+}
+function openApp(url,name,heb){
+  var m=/^greekreader:\/\/cite\?w=([^&]+)&r=([^&]+)/.exec(url);   // dictionary articles (pipeline/articles.py) cite Greek Reader's way
+  if(m){
+    var w=decodeURIComponent(m[1]), r=decodeURIComponent(m[2]), u=WK&&citeUrl(w,r);
+    if(u){url=u; name="Ancient Texts"}
+    else{window.open("https://scaife.perseus.org/reader/urn:cts:"+(/^tlg/.test(w)?"greekLit":"latinLit")+":"+w+":"+r+"/","_blank","noopener"); return}
+  }
+  var g=/^greekbible:\/\/open\?ref=([^&]+)/.exec(url), alt=g&&goUrl(decodeURIComponent(g[1]),heb);
+  if(!window.AMNative&&!NATIVE){toast(name+" opens from the Android or Mac app.",3500); return}
+  if(alt){
+    var AL=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.AppLauncher;
+    if(window.AMNative){if(!AMNative.openUrl(url)&&!AMNative.openUrl(alt)) toast("Neither Greek Bible nor Ancient Texts is installed on this Mac.",5000); return}
+    if(AL){AL.canOpenUrl({url:GB_PKG}).then(function(r){launch(r&&r.value?url:alt,r&&r.value?name:"Ancient Texts")},function(){launch(url,name)}); return}
+  }
+  if(!launch(url,name)) toast(name+" isn't installed on this Mac. Its Mac app is the .dmg on the app's GitHub \"app\" release.",5000);
 }
 document.addEventListener("click",function(e){
   var p=e.target.closest&&e.target.closest('a[href^="https://scaife.perseus.org/reader/urn:cts:"]');
@@ -201,19 +222,10 @@ document.addEventListener("click",function(e){
     if(u){e.preventDefault(); openApp(u,"Ancient Texts"); return}
   }
   var a=e.target.closest&&e.target.closest("[data-app]"); if(!a) return;
-  e.preventDefault(); openApp(a.dataset.u,a.dataset.app);
+  e.preventDefault(); openApp(a.dataset.u,a.dataset.app,a.dataset.heb);
 });
 
-var bibleApp=localStorage.getItem("am-bible-app")||"greekbible";
-if(bibleApp==="anereader") bibleApp="ancienttexts";        // ANE Reader's texts are in Ancient Texts now
-function verseUrl(o,heb){
-  var p=o.split(".");
-  if(bibleApp==="ancienttexts"){                          // Ancient Texts' Go to lists every version and manuscript of the verse
-    var q=heb||(p.length===3&&p[0]+" "+p[1]+":"+p[2]);     // Old Testament in Hebrew numbering; New Testament as is
-    if(q) return ["ancienttexts://goto?q="+encodeURIComponent(q),"Ancient Texts"];
-  }
-  return ["greekbible://open?ref="+encodeURIComponent(o),"Greek Bible"];
-}
+function verseUrl(o){return ["greekbible://open?ref="+encodeURIComponent(o),"Greek Bible"]}
 // ---- Ancient Texts: every text of the app (pipeline/texts.py) ----
 var WK=null;                                               // Pleiades' short ids (tlg0099.tlg001) -> [work key, in books]
 function wk(){if(!wk.p) wk.p=fetch("data/wk.json").then(function(r){return r.json()}).then(function(j){WK=j; return j}).catch(function(){WK={}; return WK}); return wk.p}
@@ -291,11 +303,9 @@ function openPlace(id,fly){
     if(d.b&&d.b.osis&&d.b.osis.length){
       var B=d.b, hebL=B.heb||[];
       h+='<h3>In the Bible'+(B.g?' · <span lang="grc">'+esc(B.g)+'</span>':'')+'</h3>';
-      h+='<div class="apps"><button type="button" data-ba="greekbible" class="'+(bibleApp==="greekbible"?"on":"")+'">Open in Greek Bible</button>'+
-        '<button type="button" data-ba="ancienttexts" class="'+(bibleApp==="ancienttexts"?"on":"")+'">Open in Ancient Texts</button></div>';
       h+='<div class="refs">'+B.osis.map(function(o,i){
-        var p=o.split("."), u=verseUrl(o,hebL[i]);
-        return '<a href="#" data-app="'+u[1]+'" data-u="'+esc(u[0])+'">'+esc(shortBook(p[0])+" "+p[1]+":"+p[2])+'</a>'}).join("")+'</div>';
+        var p=o.split("."), u=verseUrl(o);
+        return '<a href="#" data-app="'+u[1]+'" data-u="'+esc(u[0])+'"'+(hebL[i]?' data-heb="'+esc(hebL[i])+'"':'')+'>'+esc(shortBook(p[0])+" "+p[1]+":"+p[2])+'</a>'}).join("")+'</div>';
       h+='<p class="small">Verses from <a href="https://www.openbible.info/geo/ancient/'+esc(B.ob)+'" target="_blank" rel="noopener">OpenBible.info</a> (English numbering; the apps convert it).</p>';
     }
     h+=textsHtml(id,x[2]);
@@ -335,9 +345,8 @@ function openPlace(id,fly){
 }
 $("sBody").addEventListener("click",function(e){
   var m=e.target.closest(".more"); if(m){var a=m.previousElementSibling; a.classList.toggle("clip"); m.textContent=a.classList.contains("clip")?"Read the whole article":"Show less"; if(a.classList.contains("clip")) a.scrollIntoView({block:"nearest"}); return}
-  var v=e.target.closest("[data-osis]"); if(v){e.preventDefault(); var u=verseUrl(v.dataset.osis,v.dataset.heb); openApp(u[0],u[1]); return}
+  var v=e.target.closest("[data-osis]"); if(v){e.preventDefault(); var u=verseUrl(v.dataset.osis); openApp(u[0],u[1],v.dataset.heb); return}
   var g=e.target.closest("[data-go]"); if(g){e.preventDefault(); openPlace(g.dataset.go,true); return}
-  var b=e.target.closest("[data-ba]"); if(b){bibleApp=b.dataset.ba; localStorage.setItem("am-bible-app",bibleApp); var cur=/place=([^&]+)/.exec(location.hash); if(cur) openPlace(decodeURIComponent(cur[1]))}
 });
 function nearby(r,n){
   var out=[], c=Math.cos(r[2]*Math.PI/180);
