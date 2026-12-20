@@ -1,7 +1,7 @@
 # Builds the Android app (APK) from app/: on every push to main that changes it, or by hand
 # (GitHub -> Actions -> "Android app" -> Run workflow). The APK is attached to the run (Artifacts -> ancient-maps-apk-<n>).
 # The app opens links ancientmaps://open?place=...|q=...|ref=Acts.17|w=tlg0099.tlg001&r=17.3 from the other apps,
-# and opens Greek Bible (greekbible://), ANE Reader (anereader://) and Greek Reader (greekreader://) links itself.
+# and opens Greek Bible (greekbible://) and Ancient Texts (ancienttexts://) links itself.
 name: Android app
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ jobs:
           mkdir -p ~/.android && cp android/debug.keystore ~/.android/debug.keystore   # same key every build, so updates install over the old app
           mkdir build-android && cd build-android
           npm init -y > /dev/null
-          npm i @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/app@8
+          npm i @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/app@8 @capacitor/app-launcher@8
           cp -r ../app www
           npx cap init "Ancient Maps" org.david.ancientmaps --web-dir www
           npx cap add android
@@ -41,6 +41,8 @@ jobs:
                '<data android:scheme="ancientmaps"/></intent-filter>')
           s = re.sub(r'(<activity\b[^>]*android:name="[^"]*MainActivity"[\s\S]*?)(</activity>)', lambda m: m.group(1) + f + m.group(2), s, count=1)
           assert 'android:scheme="ancientmaps"' in s, "MainActivity not found in the manifest"
+          # Greek Bible's package, so the app can tell whether it is installed (else Bible verses open in Ancient Texts)
+          s = s.replace("<application", '<queries><package android:name="org.david.greeknt"/></queries>\n    <application', 1)
           open(p, "w").write(s)
           PY
           npx cap sync android
