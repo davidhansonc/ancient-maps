@@ -91,3 +91,65 @@ ol.stops .refs{display:inline-flex;margin:0}
 .art a,.art a:visited{color:var(--accent)}
 .more{border:0;background:none;color:var(--accent);padding:4px 0;cursor:pointer;font:inherit;font-size:.9em}
 .tw{margin:6px 0}
+
+/* the E-ink mode switch, and what only e-ink mode shows: the shapes of the kinds of place, the journeys' numbers */
+.inkrow{margin-top:8px;gap:16px}
+.inkrow small{display:block;font-size:.8em;color:var(--muted)}
+#ink{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:26px;margin:0;border:2px solid var(--muted);border-radius:13px;background:var(--sheet);cursor:pointer;position:relative}
+#ink:before{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--muted)}
+#ink:checked{background:var(--accent);border-color:var(--accent)}
+#ink:checked:before{left:21px;background:var(--sheet)}
+.isw,.jno{display:none}
+
+/* ---- e-ink mode: black on white, outlines instead of shadows and tints, no motion (matches Ministry Player's) ---- */
+:root.ink{color-scheme:only light;--bg:#fff;--fg:#000;--muted:#333;--accent:#000;--line:#777;--sheet:#fff;--land:#fff;
+  --sea:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='12'%3E%3Cpath d='M0 2.5h4M10 8.5h4' stroke='%23000'/%3E%3C/svg%3E")}
+.ink *,.ink *:before,.ink *:after{transition:none!important;animation:none!important;scroll-behavior:auto!important;text-shadow:none!important;box-shadow:none!important}
+.ink ::selection{background:#000;color:#fff}
+.ink .leaflet-container{background:none}
+.ink .leaflet-tile-pane{filter:grayscale(1) contrast(1.7) brightness(1.15)}
+.ink .ib,.ink #q,.ink #timebar,.ink #regions button,.ink #hits,.ink .rkey{border:1.5px solid #000}
+.ink .close,.ink .jr .go,.ink .jgh .go{border:0}
+.ink #q::-webkit-search-cancel-button{filter:grayscale(1) brightness(0)}
+.ink #q::placeholder{color:#333;opacity:1}
+.ink button:active{background:#e2e2e2}
+.ink #hits button{border-bottom-color:#777}
+.ink #hits button:hover{background:#fff}
+.ink #hits button:focus{outline:2px solid #000;outline-offset:-2px}
+.ink #panel{border-right:3px solid #000}
+.ink #sheet{border-left:3px solid #000}
+@media (max-width:640px){.ink #sheet{border-left:0;border-top:3px solid #000}}
+.ink .ph{border-bottom:1px solid #777}
+.ink h3{color:#000}
+.ink .refs a,.ink .chip{border-color:#000}
+.ink .linkish,.ink .more{text-decoration:underline}
+.ink .apps button.on:active{background:#000}
+.ink input[type=checkbox],.ink input[type=radio]{accent-color:#000}
+.ink select{border:1.5px solid #000;border-radius:6px;background:#fff;color:#000}
+.ink #year{appearance:none;-webkit-appearance:none;height:24px;margin:0;background:linear-gradient(#000,#000) center/100% 3px no-repeat}
+.ink #year::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:24px;border:2px solid #000;border-radius:4px;background:#000}
+.ink #year:disabled{opacity:1;background-size:100% 1px}
+.ink #year:disabled::-webkit-slider-thumb{background:#fff}
+.ink .sw{display:none}
+.ink .isw{display:inline-block;flex:none;vertical-align:-2px}
+.ink .jno{display:inline-block;flex:none;min-width:20px;padding:0 3px;border:1.5px solid #000;border-radius:4px;background:#fff;color:#000;font:700 12px/15px system-ui,sans-serif;text-align:center}
+.ink .plabel,.ink .alabel,.ink .plabel.reg{color:#000;-webkit-text-stroke:4px #fff;paint-order:stroke fill}
+.ink .plabel{font-size:14px}
+.ink .plabel.big{font-size:16px}
+.ink .plabel.reg{font-size:12.5px}
+.ink .rno{background:none;border:0}
+.ink .rarrow span{text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 2px #fff!important;font-size:20px}
+.ink .rkey .kr .kl{display:none}
+@media (max-width:640px){.ink .rkey{max-width:200px}}
+.ink ol.stops li.via{opacity:1;font-style:italic}
+.ink .rkey .kd.via{background:#fff}
+.ink .art.clip{-webkit-mask-image:none;mask-image:none;border-bottom:1px dashed #000}
+.ink #toast{background:#fff;color:#000;border:2px solid #000}
+.ink .leaflet-tooltip:not(.plabel){background:#fff;color:#000;border:1.5px solid #000}
+.ink .leaflet-tooltip:before{display:none}
+.ink .leaflet-bar{border:1.5px solid #000}
+.ink .leaflet-bar a,.ink .leaflet-bar a.leaflet-disabled{background:#fff;color:#000;border-bottom-color:#000}
+.ink .leaflet-bar a.leaflet-disabled{text-decoration:line-through}
+.ink .leaflet-control-scale-line{background:#fff;color:#000;border-color:#000}
+.ink .leaflet-control-attribution{background:#fff;color:#000}
+.ink .leaflet-control-attribution a{color:#000;text-decoration:underline}

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="app.css">
 <link rel="manifest" href="manifest.webmanifest">
+<script>try{if(JSON.parse(localStorage.getItem("am-settings")).ink)document.documentElement.classList.add("ink")}catch(e){}</script>
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -30,6 +31,10 @@
 
 <aside id="panel" hidden>
   <div class="ph"><b>Map</b><button class="ib close" data-close="panel" aria-label="Close">✕</button></div>
+  <section>
+    <label class="row inkrow"><span>E-ink mode<small>Plain black on white, with stronger outlines and no animations, for a black and white e-ink screen. This device only.</small></span>
+      <input type="checkbox" id="ink" role="switch"></label>
+  </section>
   <section>
     <h3>Base map</h3>
     <div id="bases"></div>
