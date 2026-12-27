@@ -47,7 +47,7 @@ L.control.zoom({position:"topright"}).addTo(map);
 L.control.scale({imperial:false,position:"bottomleft"}).addTo(map);
 map.attributionControl.setPrefix(false);
 
-// ---- e-ink mode (S.ink): black on white. Colours become shapes, dashes, hatching and numbers; nothing moves by itself ----
+// ---- e-ink mode (S.ink): black and dark greys on white. Colours become shapes, dashes, hatching and numbers; nothing moves by itself ----
 // Kinds of place, in the order of GCOL: [shape, filled]
 var ISHAPE=[["circle",1],["circle",0],["diamond",0],["triangle",1],["cross",1],["square",1],["square",0]];
 var IPOLY={diamond:[[0,-1.25],[1.25,0],[0,1.25],[-1.25,0]],triangle:[[0,-1.2],[1.2,1],[-1.2,1]],square:[[-.95,-.95],[.95,-.95],[.95,.95],[-.95,.95]],
@@ -68,14 +68,14 @@ function swatch(i){                                        // a kind of place in
   return '<span class="sw" style="background:'+GCOL[i]+'"></span><svg class="isw" viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true">'+
     (pts?'<polygon points="'+pts.map(function(q){return q[0]*5+","+q[1]*5}).join(" ")+'"'+a+'/>':'<circle r="5"'+a+'/>')+'</svg>';
 }
-function pattern(w,h,paint){                               // a repeating black pattern on nothing, as a canvas fill
+function pattern(w,h,paint){                               // a repeating pattern of mid grey lines on nothing, as a canvas fill
   var c=document.createElement("canvas"); c.width=w; c.height=h;
-  var x=c.getContext("2d"); x.strokeStyle="#000"; x.lineWidth=1; paint(x);
+  var x=c.getContext("2d"); x.strokeStyle="#888"; x.lineWidth=1; paint(x);
   return x.createPattern(c,"repeat");
 }
 var HATCH={};
 function hatch(k){                                         // empires: four slants and spacings, so two shown together can be told apart
-  if(!HATCH[k]) HATCH[k]=pattern([12,12,8,16][k],[12,12,16,8][k],function(x){
+  if(!HATCH[k]) HATCH[k]=pattern([16,16,12,24][k],[16,16,24,12][k],function(x){
     var w=x.canvas.width, h=x.canvas.height, up=k%2;
     x.beginPath(); for(var i=-1;i<=1;i++){x.moveTo(i*w,up?h:0); x.lineTo((i+1)*w,up?0:h)} x.stroke();
   });
@@ -121,7 +121,7 @@ function styleGround(){
   function v(k,d){return cs.getPropertyValue(k).trim()||d}
   GROUND.land.setStyle({stroke:ink,color:"#000",weight:1.3,opacity:1,fillColor:v("--land","#ece3cc"),fillOpacity:1});
   GROUND.lake.setStyle({stroke:ink,color:"#000",weight:1,opacity:1,fillColor:ink?waterFill():v("--sea","#c9d8dc"),fillOpacity:1});
-  GROUND.river.setStyle({color:ink?"#000":"#8fb0bb",weight:ink?.7:1,fill:false});
+  GROUND.river.setStyle({color:ink?"#888":"#8fb0bb",weight:1,fill:false});
 }
 // ---- offline base (Natural Earth, public domain): land, lakes and rivers drawn under the tiles ----
 fetch("data/basemap.json").then(function(r){return r.json()}).then(function(B){
@@ -608,14 +608,14 @@ function buildPanel(){
 function toggle(a,v,on){var i=a.indexOf(v); if(on&&i<0) a.push(v); if(!on&&i>=0) a.splice(i,1)}
 var ACOL={persian:"#b5651d",alexander:"#7b4fa0",hasmonean:"#2f7f5f",rome60bc:"#b02a2a",herod:"#2a6fb0",senatorial:"#a0522d",rome117:"#b02a2a",rome200:"#9a3324",diocletian:"#6d3fa0"};
 function areaStyle(id){
-  if(S.ink) return {color:"#000",weight:2.4,dashArray:"9 4 2 4",fillColor:hatch(Math.max(0,Object.keys(ACOL).indexOf(id))%4),fillOpacity:.3};
+  if(S.ink) return {color:"#000",weight:2.4,dashArray:"9 4 2 4",fillColor:hatch(Math.max(0,Object.keys(ACOL).indexOf(id))%4),fillOpacity:1};
   return {color:ACOL[id]||"#8a3b12",weight:1.2,dashArray:null,fillColor:ACOL[id]||"#8a3b12",fillOpacity:.12};
 }
 function lineStyle(id){
-  var z=map.getZoom(), rw=z<=5?.5:z<=7?.8:1.4;             // e-ink mode: roads thin enough, zoomed out, not to blacken the map
-  var sty=(S.ink?{roads:{color:"#000",weight:rw,opacity:1,dashArray:null},aqueducts:{color:"#000",weight:2,dashArray:"5 4"},canals:{color:"#000",weight:2.4,dashArray:"1 4"},walls:{color:"#000",weight:4}}
+  var z=map.getZoom(), rw=z<=5?.7:z<=7?1:1.6;               // e-ink mode: roads grey, and thin when zoomed out, under the black places and journeys
+  var sty=(S.ink?{roads:{color:"#777",weight:rw,opacity:1,dashArray:null},aqueducts:{color:"#000",weight:2,dashArray:"5 4"},canals:{color:"#000",weight:2.4,dashArray:"1 4"},walls:{color:"#000",weight:4}}
     :{roads:{color:"#7a4b22",weight:1.4,opacity:.8},aqueducts:{color:"#2c6e9b",weight:1.6,dashArray:"4 3"},canals:{color:"#2c6e9b",weight:1.6,dashArray:null},walls:{color:"#444",weight:2}})[id];
-  return function(f){return id==="roads"&&f.properties.m?Object.assign({},sty,{weight:S.ink?rw*1.9:2.2}):sty};
+  return function(f){return id==="roads"&&f.properties.m?Object.assign({},sty,S.ink?{weight:rw*1.7,color:"#555"}:{weight:2.2}):sty};
 }
 map.on("zoomend",function(){if(S.ink&&LINES.roads) LINES.roads.then(function(g){g.setStyle(lineStyle("roads"))})});
 function getLayer(id,kind){

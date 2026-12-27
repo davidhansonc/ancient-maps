@@ -35,8 +35,8 @@ Arabia for the world's scriptures, built from open data. It goes with the readin
 - A **time bar** (3000 BC to AD 640) that shows the places attested in a year, and can switch the empire shown with it.
 - Base maps: AWMC's ancient-world tiles, the Digital Atlas of the Roman Empire, OpenTopoMap, or a plain map drawn
   from Natural Earth that works offline.
-- **E-ink mode** (the switch at the top of ☰, this device only): plain black on white with no animations, for a black and
-  white e-ink screen. Kinds of place become shapes, journeys get numbers, empires are hatched and water is dashed. It
+- **E-ink mode** (the switch at the top of ☰, this device only): black and dark greys on white with no animations, for a black and
+  white e-ink screen. Kinds of place become shapes, journeys get numbers, empires are hatched and water has grey dashes. It
   starts on the plain base map and remembers its own choice; the tile maps are shown in high-contrast grey.
 
 ## Links with the other apps
