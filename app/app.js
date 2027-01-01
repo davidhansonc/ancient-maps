@@ -16,7 +16,7 @@ var NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePl
 var S=load();                                   // settings, kept between visits
 function load(){try{return Object.assign(defaults(),JSON.parse(localStorage.getItem("am-settings")||"{}"))}catch(e){return defaults()}}
 function defaults(){return {base:"ancient",areas:[],lines:["roads"],groups:[0,1,2,3,4,5,6],onlyBible:false,onlyTexts:false,labelLang:"en",density:500,
-  allTime:true,year:30,matchYear:false,view:null,journeys:[]}}
+  allTime:true,year:30,matchYear:false,view:null,journeys:[],ink:false,inkBase:"none"}}
 function save(){try{localStorage.setItem("am-settings",JSON.stringify(S))}catch(e){}}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function toast(t,ms){var el=$("toast"); el.textContent=t; el.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(function(){el.hidden=true},ms||2600)}
@@ -46,6 +46,66 @@ var map=L.map("map",{zoomControl:false,worldCopyJump:false,minZoom:3,maxZoom:14,
 L.control.zoom({position:"topright"}).addTo(map);
 L.control.scale({imperial:false,position:"bottomleft"}).addTo(map);
 map.attributionControl.setPrefix(false);
+
+// ---- e-ink mode (S.ink): black and dark greys on white. Colours become shapes, dashes, hatching and numbers; nothing moves by itself ----
+// Kinds of place, in the order of GCOL: [shape, filled]
+var ISHAPE=[["circle",1],["circle",0],["diamond",0],["triangle",1],["cross",1],["square",1],["square",0]];
+var IPOLY={diamond:[[0,-1.25],[1.25,0],[0,1.25],[-1.25,0]],triangle:[[0,-1.2],[1.2,1],[-1.2,1]],square:[[-.95,-.95],[.95,-.95],[.95,.95],[-.95,.95]],
+  cross:[[-.4,-1.2],[.4,-1.2],[.4,-.4],[1.2,-.4],[1.2,.4],[.4,.4],[.4,1.2],[-.4,1.2],[-.4,.4],[-1.2,.4],[-1.2,-.4],[-.4,-.4]]};
+var InkMark=L.CircleMarker.extend({_updatePath:function(){
+  var rr=this._renderer, c=rr._ctx, p=this._point, k=this._radius, sh=ISHAPE[this.options.kind], pts=IPOLY[sh[0]];
+  if(!rr._drawing||this._empty()) return;
+  c.beginPath();
+  if(pts) pts.forEach(function(q,i){c[i?"lineTo":"moveTo"](p.x+q[0]*k,p.y+q[1]*k)}); else c.arc(p.x,p.y,k,0,Math.PI*2);
+  c.closePath();
+  c.setLineDash([]); c.lineJoin="miter"; c.globalAlpha=1;
+  c.strokeStyle="#fff"; c.lineWidth=4; c.stroke();
+  c.fillStyle=sh[1]?"#000":"#fff"; c.fill();
+  c.strokeStyle="#000"; c.lineWidth=1.4; c.stroke();
+}});
+function swatch(i){                                        // a kind of place in a list: its colour, or its shape in e-ink mode (app.css shows one)
+  var sh=ISHAPE[i], pts=IPOLY[sh[0]], a=' fill="'+(sh[1]?"#000":"#fff")+'" stroke="#000" stroke-width="1.4"';
+  return '<span class="sw" style="background:'+GCOL[i]+'"></span><svg class="isw" viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true">'+
+    (pts?'<polygon points="'+pts.map(function(q){return q[0]*5+","+q[1]*5}).join(" ")+'"'+a+'/>':'<circle r="5"'+a+'/>')+'</svg>';
+}
+function pattern(w,h,paint){                               // a repeating pattern of mid grey lines on nothing, as a canvas fill
+  var c=document.createElement("canvas"); c.width=w; c.height=h;
+  var x=c.getContext("2d"); x.strokeStyle="#888"; x.lineWidth=1; paint(x);
+  return x.createPattern(c,"repeat");
+}
+var HATCH={};
+function hatch(k){                                         // empires: four slants and spacings, so two shown together can be told apart
+  if(!HATCH[k]) HATCH[k]=pattern([16,16,12,24][k],[16,16,24,12][k],function(x){
+    var w=x.canvas.width, h=x.canvas.height, up=k%2;
+    x.beginPath(); for(var i=-1;i<=1;i++){x.moveTo(i*w,up?h:0); x.lineTo((i+1)*w,up?0:h)} x.stroke();
+  });
+  return HATCH[k];
+}
+function waterFill(){return waterFill.p||(waterFill.p=pattern(20,12,function(x){x.beginPath(); x.moveTo(0,2.5); x.lineTo(4,2.5); x.moveTo(10,8.5); x.lineTo(14,8.5); x.stroke()}))}   // as #map in app.css
+var tryZoom=map._tryAnimatedZoom, panBy=map.panBy, moves={zoomAnimation:map.options.zoomAnimation,inertia:map.options.inertia,fade:map._fadeAnimated};
+map._tryAnimatedZoom=function(){return S.ink?false:tryZoom.apply(map,arguments)};
+map.panBy=function(o,opt){return panBy.call(map,o,S.ink?Object.assign({},opt,{animate:false}):opt)};
+function inkMap(){                                         // zoom, pan and tiles without animation
+  map.options.zoomAnimation=S.ink?false:moves.zoomAnimation; map.options.inertia=S.ink?false:moves.inertia; map._fadeAnimated=S.ink?false:moves.fade;
+}
+function inkPage(){
+  document.documentElement.classList.toggle("ink",S.ink);
+  document.querySelector('meta[name="theme-color"]').content=S.ink?"#ffffff":"#efe6d2";
+  inkMap();
+  var SB=NATIVE&&window.Capacitor.Plugins&&Capacitor.Plugins.SystemBars;   // Android: dark status bar icons on the white map
+  if(SB&&(S.ink||inkPage.was)) SB.setStyle({style:S.ink?"LIGHT":"DEFAULT"}).catch(function(){});
+  inkPage.was=S.ink;
+}
+inkPage();
+function setInk(on){
+  S.ink=on; save(); inkPage();
+  setBase(S.ink?S.inkBase:S.base); styleGround();
+  Object.keys(AREAS).forEach(function(id){AREAS[id].then(function(g){g.setStyle(areaStyle(id))})});
+  Object.keys(LINES).forEach(function(id){LINES[id].then(function(g){g.setStyle(lineStyle(id))})});
+  routesOn.clearLayers(); routeLayers={}; syncRoutes();
+  draw(); ring();
+}
+
 var base0=map.createPane("ambase"); base0.style.zIndex=150;
 var areaPane=map.createPane("amareas"); areaPane.style.zIndex=350;
 var linePane=map.createPane("amlines"); linePane.style.zIndex=360;
@@ -54,18 +114,25 @@ if(S.view) map.setView([S.view[0],S.view[1]],S.view[2]); else map.fitBounds(REGI
 
 var P=null, COLS=null, BYID={}, REFS=null, DET={}, ART={}, LAYERS=[], AREAS={}, LINES={}, tiles=null;
 
+var GROUND={};
+function styleGround(){
+  if(!GROUND.land) return;
+  var cs=getComputedStyle(document.documentElement), ink=S.ink;
+  function v(k,d){return cs.getPropertyValue(k).trim()||d}
+  GROUND.land.setStyle({stroke:ink,color:"#000",weight:1.3,opacity:1,fillColor:v("--land","#ece3cc"),fillOpacity:1});
+  GROUND.lake.setStyle({stroke:ink,color:"#000",weight:1,opacity:1,fillColor:ink?waterFill():v("--sea","#c9d8dc"),fillOpacity:1});
+  GROUND.river.setStyle({color:ink?"#888":"#8fb0bb",weight:1,fill:false});
+}
 // ---- offline base (Natural Earth, public domain): land, lakes and rivers drawn under the tiles ----
 fetch("data/basemap.json").then(function(r){return r.json()}).then(function(B){
   function fc(a){return {type:"FeatureCollection",features:(a||[]).map(function(g){return {type:"Feature",geometry:g}})}}
-  var cs=getComputedStyle(document.documentElement);
-  L.geoJSON(fc(B.land),{pane:"ambase",interactive:false,style:{stroke:false,fillColor:cs.getPropertyValue("--land").trim()||"#ece3cc",fillOpacity:1}}).addTo(map);
-  L.geoJSON(fc(B.lake),{pane:"ambase",interactive:false,style:{stroke:false,fillColor:cs.getPropertyValue("--sea").trim()||"#c9d8dc",fillOpacity:1}}).addTo(map);
-  L.geoJSON(fc(B.river),{pane:"ambase",interactive:false,style:{color:"#8fb0bb",weight:1}}).addTo(map);
+  ["land","lake","river"].forEach(function(k){GROUND[k]=L.geoJSON(fc(B[k]),{pane:"ambase",interactive:false}).addTo(map)});
+  styleGround();
 }).catch(function(){});
 
 function setBase(k){
   if(!BASES[k]) k="none";
-  S.base=k; save();
+  S[S.ink?"inkBase":"base"]=k; save();       // each look keeps its own base map: e-ink starts on the plain one
   if(tiles){map.removeLayer(tiles); tiles=null}
   if(BASES[k].u){tiles=L.tileLayer(BASES[k].u,BASES[k].o).addTo(map); tiles.on("tileerror",function(){if(!setBase.warned){setBase.warned=1; toast("Map tiles need the internet. The plain map still works.")}})}
   [].forEach.call(document.querySelectorAll("#bases input"),function(i){i.checked=i.value===k});
@@ -106,18 +173,18 @@ function timeName(r){
 function draw(){
   if(!P) return;
   dots.clearLayers(); labels.clearLayers();
-  var b=map.getBounds().pad(.05), z=map.getZoom(), n=focus?100000:Math.round(S.density*(z>=9?2:1)), out=[];
+  var b=map.getBounds().pad(.05), z=map.getZoom(), n=focus?100000:Math.round(S.density*(z>=9?2:S.ink&&z<=6?.5:1)), out=[];
   var S0=sel&&BYID[sel]; if(S0) out.push(S0);
   for(var i=0;i<P.length&&out.length<n;i++){var r=P[i]; if(r===S0||r[2]<b.getSouth()||r[2]>b.getNorth()||r[3]<b.getWest()||r[3]>b.getEast()) continue; if(visible(r)) out.push(r)}
   var nl=z<=4?18:z<=5?35:z<=7?60:110, boxes=[], tp=map.getSize();
   out.forEach(function(r,k){
     var big=r===S0||(k<12&&z<=6), reg=r[4]===1&&r!==S0;
-    var m=L.circleMarker([r[2],r[3]],{renderer:canvas,radius:reg?3:big?5.5:k<nl?4.2:3,color:"#fff",weight:1,fillColor:GCOL[r[4]],fillOpacity:reg?.55:.95});
+    var m=S.ink?new InkMark([r[2],r[3]],{renderer:canvas,radius:big?5.5:k<nl?4.5:3.2,kind:r[4]}):L.circleMarker([r[2],r[3]],{renderer:canvas,radius:reg?3:big?5.5:k<nl?4.2:3,color:"#fff",weight:1,fillColor:GCOL[r[4]],fillOpacity:reg?.55:.95});
     m.on("click",function(){openPlace(r[0])});
     m.bindTooltip(esc(label(r)),{direction:"top",offset:[0,-4]});
     dots.addLayer(m);
     if(k<nl){
-      var t=label(r), pt=map.latLngToContainerPoint([r[2],r[3]]), w=t.length*(big?8.5:7)+6, h=16;
+      var t=label(r), pt=map.latLngToContainerPoint([r[2],r[3]]), w=t.length*(big?8.5:S.ink?7.6:7)+6, h=16;
       var bx=[pt.x-w/2,pt.y-h-6,pt.x+w/2,pt.y-4];
       if(boxes.some(function(o){return !(bx[2]<o[0]||bx[0]>o[2]||bx[3]<o[1]||bx[1]>o[3])})) return;
       boxes.push(bx);
@@ -273,10 +340,16 @@ function textsHtml(id,x){                                 // a place's sheet: th
   }
   return h;
 }
+function ring(){                                          // round the open place
+  var r=sel&&BYID[sel]; if(!r) return;
+  hilite.clearLayers();
+  if(S.ink) L.circleMarker([r[2],r[3]],{radius:12,color:"#fff",weight:7,opacity:1,fill:false,interactive:false}).addTo(hilite);
+  L.circleMarker([r[2],r[3]],{radius:S.ink?12:11,color:S.ink?"#000":"#8a3b12",weight:S.ink?3.5:2.5,opacity:1,fill:false,interactive:false}).addTo(hilite);
+}
 function openPlace(id,fly){
   var r=BYID[id]; if(!r) return;
   hilite.clearLayers(); sel=id;
-  L.circleMarker([r[2],r[3]],{radius:11,color:"#8a3b12",weight:2.5,fill:false,interactive:false}).addTo(hilite);
+  ring();
   if(fly) centerOn([r[2],r[3]],Math.max(map.getZoom(),r[4]===1?6:10));   // close enough to tell a village from the city next to it
   draw();
   var tn=timeName(r);
@@ -373,7 +446,7 @@ function showHits(list){
   var el=$("hits");
   if(!list){el.hidden=true; return}
   el.innerHTML=list.length?list.map(function(r){
-    return '<button type="button" data-id="'+esc(r[0])+'"><span class="sw" style="background:'+GCOL[r[4]]+'"></span> '+esc(r[1])+
+    return '<button type="button" data-id="'+esc(r[0])+'">'+swatch(r[4])+' '+esc(r[1])+
       (r[9]?' <span lang="grc">'+esc(r[9])+'</span>':'')+' <small>'+esc((r[10]&&r[10]!==r[1]?r[10]+" · ":"")+GN[r[4]]+((r[8]&1)?" · Bible":""))+'</small></button>'}).join("")
     :'<button type="button" disabled>No place by that name</button>';
   el.hidden=false;
@@ -516,11 +589,12 @@ function buildPanel(){
     return '<label class="chk"><input type="checkbox" value="'+l.id+'"'+(S.areas.indexOf(l.id)>=0?" checked":"")+'> '+esc(l.title)+'</label>'}).join("");
   $("lines").innerHTML=LAYERS.filter(function(l){return l.kind==="line"}).map(function(l){
     return '<label class="chk"><input type="checkbox" value="'+l.id+'"'+(S.lines.indexOf(l.id)>=0?" checked":"")+'> '+esc(l.title)+'</label>'}).join("");
-  $("groups").innerHTML=GROUPS.map(function(g,i){return '<label class="chk"><input type="checkbox" value="'+i+'"'+(S.groups.indexOf(i)>=0?" checked":"")+'> <span class="sw" style="background:'+GCOL[i]+'"></span> '+esc(g[1])+'</label>'}).join("");
+  $("groups").innerHTML=GROUPS.map(function(g,i){return '<label class="chk"><input type="checkbox" value="'+i+'"'+(S.groups.indexOf(i)>=0?" checked":"")+'> '+swatch(i)+' '+esc(g[1])+'</label>'}).join("");
   $("areas").addEventListener("change",function(e){S.matchYear=false; $("matchYear").checked=false; toggle(S.areas,e.target.value,e.target.checked); save(); syncAreas()});
   $("lines").addEventListener("change",function(e){toggle(S.lines,e.target.value,e.target.checked); save(); syncLines()});
   $("groups").addEventListener("change",function(e){toggle(S.groups,+e.target.value,e.target.checked); save(); draw()});
   ["onlyBible","onlyTexts","matchYear"].forEach(function(k){var el=$(k); el.checked=!!S[k]; el.addEventListener("change",function(){S[k]=el.checked; save(); if(k==="matchYear") syncAreas(); else draw()})});
+  $("ink").checked=S.ink; $("ink").addEventListener("change",function(){setInk(this.checked)});
   $("labelLang").value=S.labelLang; $("labelLang").addEventListener("change",function(){S.labelLang=this.value; save(); draw()});
   $("density").value=String(S.density); $("density").addEventListener("change",function(){S.density=+this.value; save(); draw()});
   $("credits").innerHTML='Places: <a href="https://pleiades.stoa.org" target="_blank" rel="noopener">Pleiades</a> (CC BY 3.0) and '+
@@ -533,13 +607,23 @@ function buildPanel(){
 }
 function toggle(a,v,on){var i=a.indexOf(v); if(on&&i<0) a.push(v); if(!on&&i>=0) a.splice(i,1)}
 var ACOL={persian:"#b5651d",alexander:"#7b4fa0",hasmonean:"#2f7f5f",rome60bc:"#b02a2a",herod:"#2a6fb0",senatorial:"#a0522d",rome117:"#b02a2a",rome200:"#9a3324",diocletian:"#6d3fa0"};
+function areaStyle(id){
+  if(S.ink) return {color:"#000",weight:2.4,dashArray:"9 4 2 4",fillColor:hatch(Math.max(0,Object.keys(ACOL).indexOf(id))%4),fillOpacity:1};
+  return {color:ACOL[id]||"#8a3b12",weight:1.2,dashArray:null,fillColor:ACOL[id]||"#8a3b12",fillOpacity:.12};
+}
+function lineStyle(id){
+  var z=map.getZoom(), rw=z<=5?.7:z<=7?1:1.6;               // e-ink mode: roads grey, and thin when zoomed out, under the black places and journeys
+  var sty=(S.ink?{roads:{color:"#777",weight:rw,opacity:1,dashArray:null},aqueducts:{color:"#000",weight:2,dashArray:"5 4"},canals:{color:"#000",weight:2.4,dashArray:"1 4"},walls:{color:"#000",weight:4}}
+    :{roads:{color:"#7a4b22",weight:1.4,opacity:.8},aqueducts:{color:"#2c6e9b",weight:1.6,dashArray:"4 3"},canals:{color:"#2c6e9b",weight:1.6,dashArray:null},walls:{color:"#444",weight:2}})[id];
+  return function(f){return id==="roads"&&f.properties.m?Object.assign({},sty,S.ink?{weight:rw*1.7,color:"#555"}:{weight:2.2}):sty};
+}
+map.on("zoomend",function(){if(S.ink&&LINES.roads) LINES.roads.then(function(g){g.setStyle(lineStyle("roads"))})});
 function getLayer(id,kind){
   var store=kind==="area"?AREAS:LINES;
   if(!store[id]) store[id]=fetch("data/layers/"+id+".json").then(function(r){return r.json()}).then(function(j){
-    if(kind==="area") return L.geoJSON(j,{pane:"amareas",style:{color:ACOL[id]||"#8a3b12",weight:1.2,fillColor:ACOL[id]||"#8a3b12",fillOpacity:.12},
+    if(kind==="area") return L.geoJSON(j,{pane:"amareas",style:areaStyle(id),
       onEachFeature:function(f,l){if(f.properties.n) l.bindTooltip(esc(f.properties.n),{sticky:true,className:"alabel"})}});
-    var sty={roads:{color:"#7a4b22",weight:1.4,opacity:.8},aqueducts:{color:"#2c6e9b",weight:1.6,dashArray:"4 3"},canals:{color:"#2c6e9b",weight:1.6},walls:{color:"#444",weight:2}}[id];
-    return L.geoJSON(j,{pane:"amlines",style:function(f){return id==="roads"&&f.properties.m?Object.assign({},sty,{weight:2.2}):sty},
+    return L.geoJSON(j,{pane:"amlines",style:lineStyle(id),
       onEachFeature:function(f,l){if(f.properties.n) l.bindTooltip(esc(f.properties.n),{sticky:true})}});
   });
   return store[id];
@@ -566,7 +650,7 @@ var routeCanvas=L.canvas({pane:"amroutes",padding:.3,tolerance:9});   // easy to
 var arrows=L.layerGroup().addTo(map), routesOn=L.layerGroup().addTo(map);
 function journeys(){
   if(!journeys.p) journeys.p=fetch("data/journeys.json").then(function(r){return r.json()}).then(function(j){
-    JR=j.routes; JGROUPS=j.groups; JR.forEach(function(r){JBY[r.id]=r}); return j});
+    JR=j.routes; JGROUPS=j.groups; JR.forEach(function(r,i){JBY[r.id]=r; r.no=i+1}); return j});
   return journeys.p;
 }
 function refLabel(s){
@@ -600,22 +684,23 @@ function linkRefs(text,r){
 }
 function routeLayer(r){
   if(routeLayers[r.id]) return routeLayers[r.id];
-  var g=L.layerGroup();
+  var g=L.layerGroup(), col=S.ink?"#000":r.col;
   r.legs.forEach(function(l){
-    L.polyline(l.c,{renderer:routeCanvas,color:"#fff",weight:6,opacity:.75,interactive:false}).addTo(g);
-    var pl=L.polyline(l.c,{renderer:routeCanvas,color:r.col,weight:3.2,opacity:.95,dashArray:l.sea?"7 6":null}).addTo(g);
+    L.polyline(l.c,{renderer:routeCanvas,color:"#fff",weight:S.ink?8:6,opacity:S.ink?1:.75,interactive:false}).addTo(g);
+    var pl=L.polyline(l.c,{renderer:routeCanvas,color:col,weight:S.ink?4.5:3.2,opacity:S.ink?1:.95,dashArray:l.sea?"7 6":null}).addTo(g);
     var a=r.stops[l.i], b=r.stops[l.i+1];
     pl.bindTooltip(esc(r.t)+(a&&b?"<br><small>"+esc(a.n)+" → "+esc(b.n)+"</small>":""),{sticky:true});
     pl.on("click",function(e){L.DomEvent.stopPropagation(e); openLeg(r.id,l.i)});
   });
   r.stops.forEach(function(s,i){
-    var m=L.circleMarker(s.ll,{renderer:routeCanvas,radius:s.via?3:4.5,color:r.col,weight:2,fillColor:s.via?r.col:"#fff",fillOpacity:s.via?.5:1});
+    var m=L.circleMarker(s.ll,{renderer:routeCanvas,radius:s.via?3:4.5,color:col,weight:2,fillColor:s.via&&!S.ink?r.col:"#fff",fillOpacity:s.via&&!S.ink?.5:1});
     m.bindTooltip(esc(s.n)+(s.v||s.r?" · "+esc(refLabel(s)):s.via?" (on the way)":""),{direction:"top",offset:[0,-4]});
     m.on("click",function(e){L.DomEvent.stopPropagation(e); openLeg(r.id,Math.max(0,Math.min(i-1,r.stops.length-2)))});
     m.addTo(g);
   });
   return routeLayers[r.id]=g;
 }
+function jno(r){return '<span class="jno">'+r.no+'</span>'}      // a journey's number: tells the lines apart in e-ink mode (app.css hides it otherwise)
 function shownRoutes(){return JR?JR.filter(function(r){return S.journeys.indexOf(r.id)>=0||tempRoutes[r.id]}):[]}
 function syncRoutes(){
   if(!JR){if(S.journeys.length||Object.keys(tempRoutes).length) journeys().then(syncRoutes); return}
@@ -630,8 +715,16 @@ function syncRoutes(){
 }
 function drawArrows(){                                     // which way each leg goes, where it is long enough to show
   arrows.clearLayers();
-  var z=map.getZoom(), b=map.getBounds().pad(.1);
+  var z=map.getZoom(), b=map.getBounds().pad(.1), nos=[];
+  function number(r,p){                                    // e-ink mode: the journey's number beside its line, clear of the others
+    var ll=map.unproject(p,z);
+    if(!b.contains(ll)||nos.some(function(q){return Math.abs(q.x-p.x)<26&&Math.abs(q.y-p.y)<20})) return false;
+    nos.push(p);
+    arrows.addLayer(L.marker(ll,{interactive:false,zIndexOffset:10000,icon:L.divIcon({className:"rno",iconSize:[24,18],iconAnchor:[12,9],html:jno(r)})}));
+    return true;
+  }
   shownRoutes().forEach(function(r){
+    var last=null;
     r.legs.forEach(function(l){
       var run=0;
       for(var i=1;i<l.c.length;i++){
@@ -641,9 +734,14 @@ function drawArrows(){                                     // which way each leg
         var mid=map.unproject(a.add(c).divideBy(2),z); if(!b.contains(mid)) continue;
         var ang=Math.atan2(c.y-a.y,c.x-a.x)*180/Math.PI;
         arrows.addLayer(L.marker(mid,{interactive:false,pane:"amroutes",icon:L.divIcon({className:"rarrow",iconSize:[14,14],iconAnchor:[7,7],
-          html:'<span style="transform:rotate('+ang.toFixed(0)+'deg);color:'+r.col+'">➤</span>'})}));
+          html:'<span style="transform:rotate('+ang.toFixed(0)+'deg);color:'+(S.ink?"#000":r.col)+'">➤</span>'})}));
+        if(S.ink){
+          var mp=a.add(c).divideBy(2), at=mp.add([-(c.y-a.y)/d*19,(c.x-a.x)/d*19]);
+          if((!last||last.distanceTo(at)>220)&&number(r,at)) last=at;
+        }
       }
     });
+    if(S.ink&&!last) r.stops.some(function(s){return number(r,map.project(s.ll,z).add([0,-17]))});   // too short for an arrow
   });
 }
 map.on("zoomend moveend",function(){if(JR&&shownRoutes().length) drawArrows()});
@@ -656,7 +754,7 @@ function openRoute(id,fit){
     if(fit){var bb=L.latLngBounds([]); r.legs.forEach(function(l){l.c.forEach(function(c){bb.extend(c)})}); map.fitBounds(bb.pad(.08),fitPad({maxZoom:10}))}
     $("sTitle").textContent=r.t;
     var on=S.journeys.indexOf(id)>=0, seen={};
-    var h='<p class="muted"><span class="sw" style="background:'+r.col+'"></span> '+esc(r.sub)+'</p>';
+    var h='<p class="muted"><span class="sw" style="background:'+r.col+'"></span>'+jno(r)+' '+esc(r.sub)+'</p>';
     if(r.how) h+='<p class="how"><b>How we know.</b> '+linkRefs(r.how,r)+'</p>';
     if(r.note) h+='<p class="small">'+linkRefs(r.note,r)+'</p>';
     h+='<div class="apps"><button type="button" data-rt="keep" class="'+(on?"on":"")+'">'+(on?"On the map":"Keep on the map")+'</button>'+
@@ -686,11 +784,13 @@ function openLeg(id,i){
     if(S.journeys.indexOf(id)<0) tempRoutes[id]=1;
     syncRoutes(); hilite.clearLayers(); sel=null;
     var lb=L.latLngBounds([]);
-    legs.forEach(function(l){L.polyline(l.c,{color:"#000",weight:9,opacity:.18,interactive:false}).addTo(hilite); l.c.forEach(function(c){lb.extend(c)})});
+    legs.forEach(function(l){
+      if(S.ink){L.polyline(l.c,{color:"#000",weight:13,opacity:1,interactive:false}).addTo(hilite); L.polyline(l.c,{color:"#fff",weight:8,opacity:1,interactive:false}).addTo(hilite)}   // the leg between two outlines
+      L.polyline(l.c,S.ink?{color:"#000",weight:4,opacity:1,dashArray:l.sea?"7 6":null,interactive:false}:{color:"#000",weight:9,opacity:.18,interactive:false}).addTo(hilite); l.c.forEach(function(c){lb.extend(c)})});
     if(!map.getBounds().contains(lb)) map.fitBounds(lb.pad(.3),fitPad({maxZoom:10}));     // a leg opened from Previous / Next or a link
     var sea=legs.some(function(l){return l.sea}), land=legs.some(function(l){return !l.sea}), km=legKm(r,i);
     $("sTitle").textContent=a.n+" → "+b.n;
-    var h='<p class="muted"><span class="sw" style="background:'+r.col+'"></span> <button type="button" class="linkish" data-rt="route">'+esc(r.t)+'</button> · leg '+(i+1)+' of '+(r.stops.length-1)+'</p>';
+    var h='<p class="muted"><span class="sw" style="background:'+r.col+'"></span>'+jno(r)+' <button type="button" class="linkish" data-rt="route">'+esc(r.t)+'</button> · leg '+(i+1)+' of '+(r.stops.length-1)+'</p>';
     h+='<p>'+(sea&&land?"By land and sea":sea?(r.g==="jesus"?"By boat":"By sea"):"By land")+', about '+(km<20?Math.round(km):Math.round(km/10)*10)+' km along the line drawn.</p>';
     function place(s,role){
       return '<div class="legend-stop"><b>'+role+'</b> '+(s.p?'<button type="button" class="chip" data-go="'+esc(s.p)+'">'+esc(s.n)+'</button>':'<span class="chip">'+esc(s.n)+'</span>')+
@@ -722,7 +822,7 @@ var keyOpen=localStorage.getItem("am-key")!=="0";
 function drawKey(){
   var el=$("rkey"), rs=shownRoutes(); el.hidden=!rs.length; if(!rs.length) return;
   el.innerHTML='<button type="button" class="kh" data-key>Key '+(keyOpen?"▾":"▸")+'</button>'+(keyOpen?
-    '<div class="kb">'+rs.map(function(r){return '<button type="button" class="kr" data-kr="'+esc(r.id)+'"><span class="kl" style="background:'+r.col+'"></span>'+esc(r.t)+'</button>'}).join("")+
+    '<div class="kb">'+rs.map(function(r){return '<button type="button" class="kr" data-kr="'+esc(r.id)+'"><span class="kl" style="background:'+r.col+'"></span>'+jno(r)+esc(r.t)+'</button>'}).join("")+
     '<div class="ks"><span class="kl"></span>by land <span class="kl dash"></span>by sea</div>'+
     '<div class="ks"><span class="kd"></span>named in the text <span class="kd via"></span>on the way</div></div>':'');
 }
@@ -741,7 +841,7 @@ function buildJourneys(){
       var rs=JR.filter(function(r){return r.g===g.id});
       return '<div class="jg"><div class="jgh"><label class="chk"><input type="checkbox" data-g="'+esc(g.id)+'"> '+esc(g.t)+'</label>'+
         '<button type="button" class="ib go" data-fold aria-expanded="false" aria-label="List '+esc(g.t)+'">▸</button></div><div class="jgb" hidden>'+
-        rs.map(function(r){return '<div class="jr"><label class="chk"><input type="checkbox" data-r="'+esc(r.id)+'"> <span class="sw" style="background:'+r.col+'"></span> '+esc(r.t)+'</label>'+
+        rs.map(function(r){return '<div class="jr"><label class="chk"><input type="checkbox" data-r="'+esc(r.id)+'"> <span class="sw" style="background:'+r.col+'"></span>'+jno(r)+' '+esc(r.t)+'</label>'+
           '<button type="button" class="ib go" data-open="'+esc(r.id)+'" title="Show this route" aria-label="Show '+esc(r.t)+'">›</button></div>'}).join("")+'</div></div>';
     }).join("");
     syncRoutes();
@@ -788,7 +888,7 @@ Promise.all([fetch("data/places.json").then(function(r){return r.json()}),fetch(
 .then(function(a){
   P=a[0].p; GROUPS=a[0].groups; REFS=a[1]; LAYERS=a[2].layers;
   P.forEach(function(r){BYID[r[0]]=r});
-  buildPanel(); setBase(S.base); syncTime(); syncAreas(); syncLines(); syncRoutes(); draw();
+  buildPanel(); setBase(S.ink?S.inkBase:S.base); syncTime(); syncAreas(); syncLines(); syncRoutes(); draw();
   if(location.hash.length>1) route(location.hash);
   if(pendingRoute){var u=pendingRoute; pendingRoute=null; route(u)}
   if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App){
